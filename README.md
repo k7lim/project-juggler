@@ -454,6 +454,9 @@ Notes starting with `blocked:` mark the project as blocked and exclude it from `
 - `~/.codex/sessions/` — Codex
 - `~/.kimi/sessions/` — Kimi CLI
 - `~/.pi/agent/sessions/` — Pi (including native `pi-raw` launches)
+- `~/.gemini/antigravity-cli/brain/` — Antigravity CLI (`agy`); workspace and
+  title come from `~/.gemini/antigravity-cli/conversation_summaries.db`. The
+  Antigravity desktop app's protobuf-only history is not parsed.
 
 **CASS store** (watched provider): if you have a CASS database, set `PJ_BACKEND=cass` to read its normalized index. CASS stays behind `pj/cass_facade.py`; if it becomes richer than direct file scans for project metadata, snippets, token analytics, or multi-agent coverage, `pj` can prefer it without changing CLI output.
 
@@ -477,13 +480,14 @@ Every command outputs JSON by default (for piping to `jq` or agents). Add `--pre
 
 ## Supported agents
 
-Session parsing is implemented for Claude Code, Codex, Kimi, and Pi. Resume commands include:
+Session parsing is implemented for Claude Code, Codex, Kimi, Pi, and Antigravity CLI. Resume commands include:
 
 | Agent | Resume command |
 |-------|---------------|
 | Claude Code | `claude --resume <id>` |
 | Codex | `codex resume <id>` |
 | Pi | `pi --session <id>` |
+| Antigravity CLI | `agy --conversation <id>` |
 | AMP | `amp --resume <id>` |
 | Aider | `aider --resume <id>` |
 | Cursor | `cursor --resume <id>` |
@@ -499,10 +503,11 @@ To add a new agent: create a parser in `pj/parsers/` and add a resume template i
 
 ## Environment variables
 
-The filesystem and indexed backends also discover Claude Code, Codex, and Pi sessions in
+The filesystem and indexed backends also discover Claude Code, Codex, Pi, and agy sessions in
 `~/.local/share/yolobox/home/.claude/projects`,
-`~/.local/share/yolobox/home/.codex/sessions`, and
-`~/.local/share/yolobox/home/.pi/agent/sessions`. These roots feed both CLI search
+`~/.local/share/yolobox/home/.codex/sessions`,
+`~/.local/share/yolobox/home/.pi/agent/sessions`, and
+`~/.local/share/yolobox/home/.gemini/antigravity-cli/brain`. These roots feed both CLI search
 and the census dashboard. Missing directories are ignored; symlink aliases and
 explicit roots pointing to the same directory are scanned only once. For other
 session-store locations, use `PJ_SOURCES` below.

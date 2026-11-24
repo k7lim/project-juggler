@@ -14,10 +14,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .parsers import base
-from .parsers import claude_code, codex, kimi, pi
+from .parsers import agy, claude_code, codex, kimi, pi
 
 # Registry of available parsers
-_PARSERS = [claude_code, codex, kimi, pi]
+_PARSERS = [claude_code, codex, kimi, pi, agy]
 
 
 def _configured_roots() -> list[tuple[str, object]]:
@@ -62,6 +62,7 @@ def _configured_roots() -> list[tuple[str, object]]:
         (".claude/projects", claude_code),
         (".codex/sessions", codex),
         (".pi/agent/sessions", pi),
+        (".gemini/antigravity-cli/brain", agy),
     ):
         _add(str(sandbox_home / relative), parser)
 

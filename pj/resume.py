@@ -10,6 +10,7 @@ AGENT_RESUME_TEMPLATES: dict[str, str] = {
     "codex": "codex resume {session_id}",
     "pi": "pi --session {session_id}",
     "pi-raw": "pi-raw --session {session_id}",
+    "agy": "agy --conversation {session_id}",
     "opencode": "opencode --resume {session_id}",
     "amp": "amp --resume {session_id}",
     "hermes": "hermes --resume {session_id}",
