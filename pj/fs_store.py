@@ -14,10 +14,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .parsers import base
-from .parsers import agy, claude_code, codex, kimi, pi
+from .parsers import agy, antigravity, claude_code, codex, kimi, pi
 
 # Registry of available parsers
-_PARSERS = [claude_code, codex, kimi, pi, agy]
+_PARSERS = [claude_code, codex, kimi, pi, agy, antigravity]
 
 
 def _configured_roots() -> list[tuple[str, object]]:

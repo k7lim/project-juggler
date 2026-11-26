@@ -11,6 +11,8 @@ AGENT_RESUME_TEMPLATES: dict[str, str] = {
     "pi": "pi --session {session_id}",
     "pi-raw": "pi-raw --session {session_id}",
     "agy": "agy --conversation {session_id}",
+    # The desktop app has no resume flag; open it and pick the conversation.
+    "antigravity": "open -a Antigravity",
     "opencode": "opencode --resume {session_id}",
     "amp": "amp --resume {session_id}",
     "hermes": "hermes --resume {session_id}",
