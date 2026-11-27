@@ -177,6 +177,7 @@ def parse_session(path: str) -> NormalizedSession | None:
     # Derive workspace from parent directory name
     project_dir = _project_dir_from_path(path)
     workspace = _decode_dir_name(project_dir)
+    launch_cwd_seen = False  # the first cwd is the launch folder (pj-31b)
 
     session_id = None
     messages = []
@@ -194,10 +195,12 @@ def parse_session(path: str) -> NormalizedSession | None:
         if not session_id:
             session_id = obj.get("sessionId")
 
-        # Use cwd if available (more accurate than dir name)
+        # The first cwd is more accurate than the dir name. Later ones follow
+        # cd into subfolders, but the session belongs to where it started.
         cwd = obj.get("cwd")
-        if cwd:
+        if cwd and not launch_cwd_seen:
             workspace = _normalize_workspace(cwd)
+            launch_cwd_seen = True
 
         if msg_type not in ("user", "assistant"):
             continue
@@ -270,6 +273,7 @@ def parse_metadata(path: str) -> NormalizedSession | None:
 
     project_dir = _project_dir_from_path(path)
     workspace = _decode_dir_name(project_dir)
+    launch_cwd_seen = False  # the first cwd is the launch folder (pj-31b)
     session_id = None
     model = None
     title = None
@@ -285,8 +289,9 @@ def parse_metadata(path: str) -> NormalizedSession | None:
         if not session_id:
             session_id = obj.get("sessionId")
         cwd = obj.get("cwd")
-        if cwd:
+        if cwd and not launch_cwd_seen:
             workspace = _normalize_workspace(cwd)
+            launch_cwd_seen = True
         ts = _parse_timestamp(obj.get("timestamp"))
         if ts:
             timestamps.append(ts)
@@ -357,6 +362,7 @@ def parse_session_tree(
 
     project_dir = _project_dir_from_path(path)
     workspace = _decode_dir_name(project_dir)
+    launch_cwd_seen = False  # the first cwd is the launch folder (pj-31b)
 
     # First pass: parse all lines into node dicts keyed by uuid
     nodes: dict[str, dict] = {}  # uuid -> node info
@@ -378,8 +384,9 @@ def parse_session_tree(
         if not session_id:
             session_id = obj.get("sessionId")
         cwd = obj.get("cwd")
-        if cwd:
+        if cwd and not launch_cwd_seen:
             workspace = _normalize_workspace(cwd)
+            launch_cwd_seen = True
 
         parent = obj.get("parentUuid")
 

@@ -36,7 +36,9 @@ from .parsers import base
 # v5 adds files.tokens and drops codex rollouts without messages from the
 # stored metadata (pj-6tr, pj-tej).
 # v6 adds files.counts: codex message, tool-call and request counts (pj-mxs).
-SCHEMA_VERSION = "6"
+# v7 rebuilds s_/t_workspace: Claude sessions keep their launch folder, not
+# the last cwd they cd'd into (pj-31b).
+SCHEMA_VERSION = "7"
 
 _SCHEMA = """
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
