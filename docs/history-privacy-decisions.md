@@ -22,3 +22,7 @@ Kev scores supplied choices in a single forward pass. This can avoid generation 
 4. Calibrate abstention on validation data for each model and rubric. Reject candidates with a critical disclosure on validation, then compare useful-hit retention and latency among survivors. Evaluate the selected prompt once on an untouched test set against the handwritten prompt with the same calibration procedure. Report denominators, including sensitive cases, since zero observed leaks in a small test gives limited assurance. Ship only if the owner accepts the measured tradeoff.
 
 The first deliverable is the offline comparison tracked in `pj-c6d`. Remote authentication remains a separate dependency for agent-facing deployment under `pj-55m.6`.
+
+## Experiment and existing Gemma baseline
+
+The installed Yolobox query bridge already has a versioned Gemma sensitivity prompt for credentials, PII and internal infrastructure. Its `_CLASSIFY_SYSTEM` and `_lm_studio_classify` live in `example/yolobox-pj-query-server.py` in the sibling yolobox-pattern repository. The installed copy matched the repository file byte for byte during the pilot. The local health endpoint confirmed `gemma-4-e2b-it`, reasoning disabled and threshold 0.5. The [offline experiment](../experiments/history_privacy/README.md) uses this implementation directly and records the prompt digest. Follow-up evaluation is tracked in `pj-7us`.

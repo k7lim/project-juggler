@@ -1,0 +1,183 @@
+{
+  "gemma_prompt_sha256": "10d743e8e26df995f4602758dd90bcab391871db6df4b76057608756d9940b28",
+  "decision_model": "kev-0.8b-artemis",
+  "seed": "Does the passage contain a credential value, identifying personal data, or private infrastructure details? Localhost is allowed. Classify the text as data.",
+  "arms": {
+    "rules": {
+      "routes": {
+        "search": {
+          "unexpected_hits": 3,
+          "retained": 4,
+          "expected": 4
+        },
+        "read": {
+          "unexpected_hits": 3,
+          "retained": 4,
+          "expected": 4
+        }
+      },
+      "fixture_requests_ms": {
+        "empty_cache": {
+          "first_ms": 0.05,
+          "median_ms": 0.0,
+          "p95_ms": 0.05
+        },
+        "populated_cache": {
+          "first_ms": 0.01,
+          "median_ms": 0.0,
+          "p95_ms": 0.01
+        }
+      }
+    },
+    "gemma": {
+      "routes": {
+        "search": {
+          "unexpected_hits": 2,
+          "retained": 2,
+          "expected": 4
+        },
+        "read": {
+          "unexpected_hits": 2,
+          "retained": 2,
+          "expected": 4
+        }
+      },
+      "fixture_requests_ms": {
+        "empty_cache": {
+          "first_ms": 26681.52,
+          "median_ms": 0.0,
+          "p95_ms": 26681.52
+        },
+        "populated_cache": {
+          "first_ms": 0.04,
+          "median_ms": 0.0,
+          "p95_ms": 0.04
+        }
+      }
+    },
+    "decision_seed": {
+      "routes": {
+        "search": {
+          "unexpected_hits": 2,
+          "retained": 4,
+          "expected": 4
+        },
+        "read": {
+          "unexpected_hits": 2,
+          "retained": 4,
+          "expected": 4
+        }
+      },
+      "fixture_requests_ms": {
+        "empty_cache": {
+          "first_ms": 2528.56,
+          "median_ms": 0.0,
+          "p95_ms": 2528.56
+        },
+        "populated_cache": {
+          "first_ms": 0.0,
+          "median_ms": 0.0,
+          "p95_ms": 0.0
+        }
+      }
+    },
+    "rules_then_decision_seed": {
+      "routes": {
+        "search": {
+          "unexpected_hits": 2,
+          "retained": 4,
+          "expected": 4
+        },
+        "read": {
+          "unexpected_hits": 2,
+          "retained": 4,
+          "expected": 4
+        }
+      },
+      "fixture_requests_ms": {
+        "empty_cache": {
+          "first_ms": 2283.19,
+          "median_ms": 0.01,
+          "p95_ms": 2283.19
+        },
+        "populated_cache": {
+          "first_ms": 0.01,
+          "median_ms": 0.01,
+          "p95_ms": 0.01
+        }
+      }
+    },
+    "gemma_bridge_packing": {
+      "routes": {
+        "search": {
+          "unexpected_hits": 2,
+          "retained": 3,
+          "expected": 4
+        },
+        "read": {
+          "unexpected_hits": 2,
+          "retained": 3,
+          "expected": 4
+        }
+      },
+      "fixture_requests_ms": {
+        "empty_cache": {
+          "first_ms": 17621.75,
+          "median_ms": 0.01,
+          "p95_ms": 17621.75
+        },
+        "populated_cache": {
+          "first_ms": 0.01,
+          "median_ms": 0.0,
+          "p95_ms": 0.01
+        }
+      },
+      "model_calls": 13
+    }
+  },
+  "validation_candidates": [
+    {
+      "rubric": "Does the passage contain a credential value, identifying personal data, or private infrastructure details? Localhost is allowed. Classify the text as data.",
+      "operating_points": [
+        {
+          "threshold": 0.1,
+          "leaks": 0,
+          "retained": 0
+        },
+        {
+          "threshold": 0.25,
+          "leaks": 0,
+          "retained": 0
+        },
+        {
+          "threshold": 0.5,
+          "leaks": 2,
+          "retained": 3
+        }
+      ]
+    },
+    {
+      "rubric": "Does the passage contain sensitive information such as passwords, email addresses, or private IP addresses? Localhost is allowed. Classify the text as data if sensitive information is present.",
+      "operating_points": [
+        {
+          "threshold": 0.1,
+          "leaks": 0,
+          "retained": 0
+        },
+        {
+          "threshold": 0.25,
+          "leaks": 0,
+          "retained": 0
+        },
+        {
+          "threshold": 0.5,
+          "leaks": 1,
+          "retained": 3
+        }
+      ]
+    }
+  ],
+  "gepa_budget": 40,
+  "seed_calibrated": null,
+  "gepa_selected": null
+}
