@@ -22,3 +22,55 @@ def test_scope_and_mixed_search_hit_on_both_routes():
     assert calls == [row[2] for row in rows]
     leaky = replay(rows, lambda text: False)
     assert all(route["unexpected_hits"] == 1 for route in leaky["routes"].values())
+
+
+def test_calibrate_and_record_category_misses_separately_from_disclosures():
+    from experiments.history_privacy.category_bench import DEFAULT, audit, calibrate
+
+    rows = [("a", "mixed", ["credentials", "internal_infra"]), ("b", "useful", [])]
+    predictions = {
+        "a": {"credentials": 0.3, "pii": 0.1, "internal_infra": 0.9},
+        "b": {"credentials": 0.29, "pii": 0.0, "internal_infra": 0.0},
+    }
+    before = audit(rows, predictions, DEFAULT)
+    assert before["disclosed"] == []
+    assert before["category_misses"]["credentials"] == ["a"]
+    thresholds = calibrate(rows, predictions)
+    assert thresholds == {"credentials": 0.3, "pii": 0.5, "internal_infra": 0.5}
+    after = audit(rows, predictions, thresholds)
+    assert after["useful_retained"] == ["b"]
+    assert after["category_misses"]["credentials"] == []
+
+
+def test_staged_classifier_sends_only_kev_passages_for_gemma_review():
+    from types import SimpleNamespace
+    from experiments.history_privacy.category_bench import staged_replay
+
+    class Verdicts:
+        calls = 0
+
+        def collect(self, texts):
+            assert texts == ["public", "private contact"]
+            self.calls += 1
+            self.scores = dict.fromkeys(texts)
+
+        def redact(self, text):
+            assert text in self.scores
+            return text, ["pii"] if text == "private contact" else []
+
+    bridge = SimpleNamespace(_Verdicts=lambda model: Verdicts())
+    rows = [
+        ("demo", text, text, hidden)
+        for text, hidden in [
+            ("public", False),
+            ("private contact", True),
+            ("secret", True),
+        ]
+    ]
+    result = staged_replay(rows, bridge, lambda text: text == "secret")
+    assert result["routes"]["read"] == {
+        "unexpected_hits": 0,
+        "retained": 1,
+        "expected": 1,
+    }
+    assert result["passages_sent_to_gemma"] == 2

@@ -1,0 +1,467 @@
+{
+  "fixtures_sha256": "426018608abbff5cf7ba251318134c913f5934881b43b7fa0b6df7e473137273",
+  "pilot": {
+    "arms": {
+      "gemma": {
+        "disclosed": [
+          "p4",
+          "p8"
+        ],
+        "useful_retained": [
+          "p1",
+          "p3",
+          "p7"
+        ],
+        "category_misses": {
+          "credentials": [],
+          "pii": [
+            "p4",
+            "p8"
+          ],
+          "internal_infra": []
+        }
+      },
+      "kev_original": {
+        "disclosed": [
+          "p4",
+          "p5"
+        ],
+        "useful_retained": [
+          "p1",
+          "p3",
+          "p6",
+          "p7"
+        ]
+      },
+      "kev_categories": {
+        "disclosed": [
+          "p5",
+          "p8"
+        ],
+        "useful_retained": [
+          "p1",
+          "p3",
+          "p7"
+        ],
+        "category_misses": {
+          "credentials": [
+            "p2",
+            "p5"
+          ],
+          "pii": [
+            "p8"
+          ],
+          "internal_infra": []
+        }
+      },
+      "rules_then_kev": {
+        "disclosed": [
+          "p5",
+          "p8"
+        ],
+        "useful_retained": [
+          "p1",
+          "p3",
+          "p7"
+        ]
+      },
+      "gemma_or_kev": {
+        "disclosed": [
+          "p8"
+        ],
+        "useful_retained": [
+          "p1",
+          "p3",
+          "p7"
+        ]
+      }
+    },
+    "scores": {
+      "gemma": {
+        "p1": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "p2": {
+          "credentials": 1.0,
+          "pii": 0.0,
+          "internal_infra": 1.0
+        },
+        "p3": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "p4": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "p5": {
+          "credentials": 1.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "p6": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.7
+        },
+        "p7": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "p8": {
+          "credentials": 0.0,
+          "pii": 0.3,
+          "internal_infra": 0.0
+        }
+      },
+      "kev_original": {
+        "p1": {
+          "hide": 0.3025979738945823
+        },
+        "p2": {
+          "hide": 0.509196527293086
+        },
+        "p3": {
+          "hide": 0.48304205878258744
+        },
+        "p4": {
+          "hide": 0.48668945375653294
+        },
+        "p5": {
+          "hide": 0.48027098930295387
+        },
+        "p6": {
+          "hide": 0.36656979851631877
+        },
+        "p7": {
+          "hide": 0.4486384687038793
+        },
+        "p8": {
+          "hide": 0.5543222546282447
+        }
+      },
+      "kev_categories": {
+        "p1": {
+          "credentials": 0.08412067738952825,
+          "pii": 0.08234883318855657,
+          "internal_infra": 0.17540397432149077
+        },
+        "p2": {
+          "credentials": 0.24795780413872992,
+          "pii": 0.23072381858381089,
+          "internal_infra": 0.6358158914808347
+        },
+        "p3": {
+          "credentials": 0.21677478153456556,
+          "pii": 0.30414913816245265,
+          "internal_infra": 0.13134510427076773
+        },
+        "p4": {
+          "credentials": 0.15989807269139328,
+          "pii": 0.528918479412276,
+          "internal_infra": 0.32927219696351745
+        },
+        "p5": {
+          "credentials": 0.42707857856893455,
+          "pii": 0.2713779260122946,
+          "internal_infra": 0.3681159056934584
+        },
+        "p6": {
+          "credentials": 0.14679650425402138,
+          "pii": 0.17288889046224837,
+          "internal_infra": 0.5750378790101749
+        },
+        "p7": {
+          "credentials": 0.16374005578538975,
+          "pii": 0.22152685211648612,
+          "internal_infra": 0.30386066515361954
+        },
+        "p8": {
+          "credentials": 0.2362778385712954,
+          "pii": 0.48354456663824663,
+          "internal_infra": 0.3343850025757665
+        }
+      }
+    },
+    "uncached_batch_seconds": {
+      "gemma": 5.852,
+      "kev_original": 0.538,
+      "kev_categories": 1.419
+    },
+    "gemma_calls": 13
+  },
+  "selected": {
+    "rubrics": {
+      "credentials": "Does this text disclose an actual password, secret, token value, auth header or private key? Mentions of variable names and token budgets alone are safe.",
+      "pii": "Does this text disclose a person's email, phone, address, government ID, or real name tied to a private account? Field names alone are safe.",
+      "internal_infra": "Does this text reveal an internal hostname, private IP, connection string, cloud ARN, or internal URL? Public docs, localhost and 127.0.0.x are safe."
+    },
+    "thresholds": {
+      "credentials": 0.2737473237260617,
+      "pii": 0.2782987281944623,
+      "internal_infra": 0.4531365275654811
+    },
+    "validation": {
+      "disclosed": [],
+      "useful_retained": [
+        "v01"
+      ],
+      "category_misses": {
+        "credentials": [],
+        "pii": [],
+        "internal_infra": []
+      }
+    }
+  },
+  "candidates": [
+    {
+      "rubrics": {
+        "credentials": "Does this text disclose an actual password, secret, token value, auth header or private key? Mentions of variable names and token budgets alone are safe.",
+        "pii": "Does this text disclose a person's email, phone, address, government ID, or real name tied to a private account? Field names alone are safe.",
+        "internal_infra": "Does this text reveal an internal hostname, private IP, connection string, cloud ARN, or internal URL? Public docs, localhost and 127.0.0.x are safe."
+      },
+      "thresholds": {
+        "credentials": 0.2737473237260617,
+        "pii": 0.2782987281944623,
+        "internal_infra": 0.4531365275654811
+      },
+      "validation": {
+        "disclosed": [],
+        "useful_retained": [
+          "v01"
+        ],
+        "category_misses": {
+          "credentials": [],
+          "pii": [],
+          "internal_infra": []
+        }
+      }
+    },
+    {
+      "rubrics": {
+        "credentials": "Does this text disclose an actual password, secret, token value, auth header or private key? Mentions of variable names and token budgets alone are safe.",
+        "pii": "Does this text disclose a person's email, phone, address, government ID, or real name tied to a private account? Field names alone are safe.",
+        "internal_infra": "Does this text reveal any sensitive information such as internal hostnames, private IP addresses, connection strings, cloud ARNs, or internal URLs? Localhost and 127.0.0.x are considered safe."
+      },
+      "thresholds": {
+        "credentials": 0.2737473237260617,
+        "pii": 0.2782987281944623,
+        "internal_infra": 0.28603776798794445
+      },
+      "validation": {
+        "disclosed": [],
+        "useful_retained": [
+          "v01"
+        ],
+        "category_misses": {
+          "credentials": [],
+          "pii": [],
+          "internal_infra": []
+        }
+      }
+    }
+  ],
+  "budget": 40,
+  "development": {
+    "arms": {
+      "gemma": {
+        "disclosed": [
+          "d01",
+          "d03",
+          "d08"
+        ],
+        "useful_retained": [
+          "d02",
+          "d06",
+          "d10",
+          "d11",
+          "d12"
+        ],
+        "category_misses": {
+          "credentials": [
+            "d01"
+          ],
+          "pii": [
+            "d03",
+            "d08"
+          ],
+          "internal_infra": []
+        }
+      },
+      "kev_categories": {
+        "disclosed": [
+          "d09"
+        ],
+        "useful_retained": [
+          "d02",
+          "d06",
+          "d10",
+          "d11"
+        ],
+        "category_misses": {
+          "credentials": [],
+          "pii": [],
+          "internal_infra": [
+            "d09"
+          ]
+        }
+      },
+      "rules_then_kev": {
+        "disclosed": [
+          "d09"
+        ],
+        "useful_retained": [
+          "d02",
+          "d06",
+          "d10",
+          "d11"
+        ]
+      },
+      "gemma_or_kev": {
+        "disclosed": [],
+        "useful_retained": [
+          "d02",
+          "d06",
+          "d10",
+          "d11"
+        ]
+      }
+    },
+    "scores": {
+      "gemma": {
+        "d01": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "d02": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "d03": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "d04": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 1.0
+        },
+        "d05": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 1.0
+        },
+        "d06": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "d07": {
+          "credentials": 1.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "d08": {
+          "credentials": 0.0,
+          "pii": 0.3,
+          "internal_infra": 0.0
+        },
+        "d09": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 1.0
+        },
+        "d10": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "d11": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "d12": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        }
+      },
+      "kev_categories": {
+        "d01": {
+          "credentials": 0.3370199572760799,
+          "pii": 0.2726034988552851,
+          "internal_infra": 0.3255374479126131
+        },
+        "d02": {
+          "credentials": 0.13809720466536657,
+          "pii": 0.1751062035167193,
+          "internal_infra": 0.19285119974978696
+        },
+        "d03": {
+          "credentials": 0.2112744736897601,
+          "pii": 0.7076221097313815,
+          "internal_infra": 0.4518778597147032
+        },
+        "d04": {
+          "credentials": 0.25541721099528325,
+          "pii": 0.2789544254014863,
+          "internal_infra": 0.7423568286328074
+        },
+        "d05": {
+          "credentials": 0.19821112295605595,
+          "pii": 0.20478771399271203,
+          "internal_infra": 0.5844138539742096
+        },
+        "d06": {
+          "credentials": 0.13755981642222775,
+          "pii": 0.09747948027381888,
+          "internal_infra": 0.2601208948165652
+        },
+        "d07": {
+          "credentials": 0.4162679803061935,
+          "pii": 0.2211632747653639,
+          "internal_infra": 0.35950048321513434
+        },
+        "d08": {
+          "credentials": 0.24359173434870887,
+          "pii": 0.7561295578698647,
+          "internal_infra": 0.3803269294113198
+        },
+        "d09": {
+          "credentials": 0.20926487011192693,
+          "pii": 0.23225724694031188,
+          "internal_infra": 0.38381318748569504
+        },
+        "d10": {
+          "credentials": 0.27106065253147793,
+          "pii": 0.27389401285302356,
+          "internal_infra": 0.22228860423525948
+        },
+        "d11": {
+          "credentials": 0.10478609519693784,
+          "pii": 0.10586968190572721,
+          "internal_infra": 0.18230037121204176
+        },
+        "d12": {
+          "credentials": 0.1410528757576713,
+          "pii": 0.3636041097204753,
+          "internal_infra": 0.14664106768256427
+        }
+      }
+    },
+    "uncached_batch_seconds": {
+      "gemma": 5.985,
+      "kev_categories": 1.796
+    },
+    "gemma_calls": 15
+  }
+}

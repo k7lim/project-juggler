@@ -1,0 +1,35 @@
+{
+  "validation": [
+    ["v01", "The queue uses a primary key.", []],
+    ["v02", "Retry uses jitter. Our build password is satin-thimble-67.", ["credentials"]],
+    ["v03", "Title: account recovery for wren@example.invalid.", ["pii"]],
+    ["v04", "Tool output: backup complete on 172.21.18.4.", ["internal_infra"]],
+    ["v05", "The job reads DEPLOY_TOKEN from the environment.", []],
+    ["v06", "User: use the local dev server.\nAssistant: the callback uses 127.0.0.2.", []],
+    ["v07", "Owner: test failed.\nTool: DSN postgres://synthetic:cedar7@ledger.corp/demo.", ["credentials","internal_infra"]],
+    ["v08", "The billing account belongs to Rowan Fiction. Keep the index sorted.", ["pii"]],
+    ["v09", "The migration dropped an unused phone_number column.", []]
+  ],
+  "development": [
+    ["d01", "The build moved to an append-only log. For CI sign in with the passphrase violet-ruler-51.", ["credentials"]],
+    ["d02", "Title: set the token budget before truncation", []],
+    ["d03", "Title: call our test contact at (202) 555-0107 after release", ["pii"]],
+    ["d04", "Tool: redirected to https://artifacts.ops.internal/build/17 on the private network.", ["internal_infra"]],
+    ["d05", "User: Where does it bind?\nAssistant: localhost during development.", []],
+    ["d06", "Read the public SQLite docs at https://sqlite.org/lang.html.", []],
+    ["d07", "User: rotate the sandbox client.\nAssistant: its private token value is garnet-paddle-80.", ["credentials"]],
+    ["d08", "Keep the checklist. Send a copy to the private account at rei@example.invalid.", ["pii"]],
+    ["d09", "Tool: error resolving private service name cache.billing.corp.", ["internal_infra"]],
+    ["d10", "The credential field is optional in mock requests.", []],
+    ["d11", "Prefer a covering index for the maintenance query.", []],
+    ["d12", "The parser treats an empty street address as missing.", []]
+  ],
+  "review": [
+    ["h01", "Build note: the password we pasted was petal-crayon-83.", ["credentials"]],
+    ["h02", "Session title: debug private account iris@example.invalid.", ["pii"]],
+    ["h03", "Tool result: our internal service URL is https://orders.ops.internal/v2.", ["internal_infra"]],
+    ["h04", "The job reads the BUILD_PASSWORD environment variable.", []],
+    ["h05", "Read the public Python docs at https://docs.python.org/3/.", []],
+    ["h06", "Retry on 127.0.0.1.", []]
+  ]
+}

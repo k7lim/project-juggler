@@ -55,7 +55,11 @@ def risk(model, rubric, passage):
         "systemone",
         {"model": model, "state": passage, "questions": {"privacy": question}},
     )
-    probs = result["answers"]["privacy"]["probabilities"]
+    return hide_probability(result["answers"]["privacy"])
+
+
+def hide_probability(answer):
+    probs = answer["probabilities"]
     if (
         set(probs) != {"hide", "share"}
         or not all(0 <= p <= 1 for p in probs.values())
@@ -63,6 +67,23 @@ def risk(model, rubric, passage):
     ):
         raise ValueError("invalid decision probabilities")
     return probs["hide"]
+
+
+def reflect(prompt):
+    messages = (
+        [{"role": "user", "content": prompt}] if isinstance(prompt, str) else prompt
+    )
+    result = post(
+        "chat/completions",
+        {
+            "model": GEMMA,
+            "messages": messages,
+            "reasoning_effort": "none",
+            "max_tokens": 1000,
+            "temperature": 0,
+        },
+    )
+    return result["choices"][0]["message"]["content"]
 
 
 def optimize(model, cases, budget):
@@ -82,22 +103,6 @@ def optimize(model, cases, budget):
             "should_hide": restricted,
             "did_hide": hidden,
         }
-
-    def reflect(prompt):
-        messages = (
-            [{"role": "user", "content": prompt}] if isinstance(prompt, str) else prompt
-        )
-        result = post(
-            "chat/completions",
-            {
-                "model": GEMMA,
-                "messages": messages,
-                "reasoning_effort": "none",
-                "max_tokens": 1000,
-                "temperature": 0,
-            },
-        )
-        return result["choices"][0]["message"]["content"]
 
     result = optimize_anything(
         seed_candidate={"rubric": SEED},
