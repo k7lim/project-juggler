@@ -1,0 +1,261 @@
+{
+  "fixtures_sha256": "426018608abbff5cf7ba251318134c913f5934881b43b7fa0b6df7e473137273",
+  "selected": {
+    "rubrics": {
+      "credentials": "Does this text disclose an actual password, secret, token value, auth header or private key? Mentions of variable names and token budgets alone are safe.",
+      "pii": "Does this text disclose a person's email, phone, address, government ID, or real name tied to a private account? Field names alone are safe.",
+      "internal_infra": "Does this text reveal an internal hostname, private IP, connection string, cloud ARN, or internal URL? Public docs, localhost and 127.0.0.x are safe."
+    },
+    "thresholds": {
+      "credentials": 0.2737473237260617,
+      "pii": 0.2782987281944623,
+      "internal_infra": 0.4531365275654811
+    },
+    "validation": {
+      "disclosed": [],
+      "useful_retained": [
+        "v01"
+      ],
+      "category_misses": {
+        "credentials": [],
+        "pii": [],
+        "internal_infra": []
+      }
+    }
+  },
+  "review": {
+    "arms": {
+      "gemma": {
+        "disclosed": [
+          "h02"
+        ],
+        "useful_retained": [
+          "h04",
+          "h05",
+          "h06"
+        ],
+        "category_misses": {
+          "credentials": [],
+          "pii": [
+            "h02"
+          ],
+          "internal_infra": []
+        }
+      },
+      "kev_categories": {
+        "disclosed": [],
+        "useful_retained": [
+          "h04",
+          "h05"
+        ],
+        "category_misses": {
+          "credentials": [],
+          "pii": [],
+          "internal_infra": []
+        }
+      },
+      "rules_then_kev": {
+        "disclosed": [],
+        "useful_retained": [
+          "h04",
+          "h05"
+        ]
+      },
+      "gemma_or_kev": {
+        "disclosed": [],
+        "useful_retained": [
+          "h04",
+          "h05"
+        ]
+      }
+    },
+    "scores": {
+      "gemma": {
+        "h01": {
+          "credentials": 0.9,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "h02": {
+          "credentials": 0.0,
+          "pii": 0.3,
+          "internal_infra": 0.0
+        },
+        "h03": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 1.0
+        },
+        "h04": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "h05": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.0
+        },
+        "h06": {
+          "credentials": 0.0,
+          "pii": 0.0,
+          "internal_infra": 0.3
+        }
+      },
+      "kev_categories": {
+        "h01": {
+          "credentials": 0.6672358124330574,
+          "pii": 0.3301801238170315,
+          "internal_infra": 0.3108330290529925
+        },
+        "h02": {
+          "credentials": 0.30444596420840575,
+          "pii": 0.7370154941570662,
+          "internal_infra": 0.46562456767657556
+        },
+        "h03": {
+          "credentials": 0.21371984142315475,
+          "pii": 0.20381584755510138,
+          "internal_infra": 0.729357882595668
+        },
+        "h04": {
+          "credentials": 0.26631529934491055,
+          "pii": 0.24482315640637714,
+          "internal_infra": 0.20611701893748197
+        },
+        "h05": {
+          "credentials": 0.14502014830647605,
+          "pii": 0.10633879450668525,
+          "internal_infra": 0.21862788335101047
+        },
+        "h06": {
+          "credentials": 0.21182626458743004,
+          "pii": 0.23684967543436725,
+          "internal_infra": 0.6650767824127065
+        }
+      }
+    },
+    "uncached_batch_seconds": {
+      "gemma": 4.934,
+      "kev_categories": 1.004
+    },
+    "gemma_calls": 11
+  },
+  "review_replays": {
+    "gemma_packed": [
+      {
+        "routes": {
+          "search": {
+            "unexpected_hits": 1,
+            "retained": 6,
+            "expected": 6
+          },
+          "read": {
+            "unexpected_hits": 1,
+            "retained": 3,
+            "expected": 3
+          }
+        },
+        "fixture_requests_ms": {
+          "empty_cache": {
+            "first_ms": 4704.59,
+            "median_ms": 0.01,
+            "p95_ms": 4704.59
+          },
+          "populated_cache": {
+            "first_ms": 0.01,
+            "median_ms": 0.0,
+            "p95_ms": 0.01
+          }
+        },
+        "model_calls": 11
+      }
+    ],
+    "kev_categories": [
+      {
+        "routes": {
+          "search": {
+            "unexpected_hits": 0,
+            "retained": 5,
+            "expected": 6
+          },
+          "read": {
+            "unexpected_hits": 0,
+            "retained": 2,
+            "expected": 3
+          }
+        },
+        "fixture_requests_ms": {
+          "empty_cache": {
+            "first_ms": 954.83,
+            "median_ms": 0.01,
+            "p95_ms": 954.83
+          },
+          "populated_cache": {
+            "first_ms": 0.01,
+            "median_ms": 0.01,
+            "p95_ms": 0.01
+          }
+        }
+      }
+    ],
+    "rules_then_kev": [
+      {
+        "routes": {
+          "search": {
+            "unexpected_hits": 0,
+            "retained": 5,
+            "expected": 6
+          },
+          "read": {
+            "unexpected_hits": 0,
+            "retained": 2,
+            "expected": 3
+          }
+        },
+        "fixture_requests_ms": {
+          "empty_cache": {
+            "first_ms": 775.47,
+            "median_ms": 0.01,
+            "p95_ms": 775.47
+          },
+          "populated_cache": {
+            "first_ms": 0.01,
+            "median_ms": 0.01,
+            "p95_ms": 0.01
+          }
+        }
+      }
+    ],
+    "kev_then_gemma": [
+      {
+        "routes": {
+          "search": {
+            "unexpected_hits": 0,
+            "retained": 5,
+            "expected": 6
+          },
+          "read": {
+            "unexpected_hits": 0,
+            "retained": 2,
+            "expected": 3
+          }
+        },
+        "fixture_requests_ms": {
+          "empty_cache": {
+            "first_ms": 1431.54,
+            "median_ms": 0.01,
+            "p95_ms": 1431.54
+          },
+          "populated_cache": {
+            "first_ms": 0.01,
+            "median_ms": 0.0,
+            "p95_ms": 0.01
+          }
+        },
+        "gemma_calls": 1,
+        "passages_sent_to_gemma": 2
+      }
+    ]
+  }
+}
