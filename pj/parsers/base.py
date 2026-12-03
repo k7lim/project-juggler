@@ -32,6 +32,10 @@ class NormalizedSession:
     tokens: dict | None = None
     # Message, tool-call and request counts (codex: COUNT_KEYS), if known.
     counts: dict | None = None
+    # Origin node name (e.g. "janine", "lex") or None for local sessions.
+    node: str | None = None
+    # Conversational platform/channel (e.g. "telegram", "discord", "cli") when applicable.
+    channel: str | None = None
 
 
 class AgentParser(Protocol):

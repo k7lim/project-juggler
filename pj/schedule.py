@@ -64,13 +64,21 @@ def _reason(factors: dict, project: dict) -> str:
     return "; ".join(parts) if parts else "baseline score"
 
 
+def _is_synthetic_workspace(path: str) -> bool:
+    """True for non-filesystem session buckets like '(no workspace)' or 'hermes:telegram'."""
+    if not path or path == "(no workspace)":
+        return True
+    return ":" in path and not path.startswith("/")
+
+
 def score_projects(
     projects: list[dict],
     recent_counts: dict[str, int] | None = None,
 ) -> list[dict]:
     """Score and rank projects for 'next' recommendation.
 
-    Excludes archived and blocked projects. Returns projects sorted by score descending.
+    Excludes archived, blocked, and synthetic conversational workspaces.
+    Returns projects sorted by score descending.
     """
     if recent_counts is None:
         recent_counts = get_store().recent_session_counts(days=7)
@@ -79,6 +87,8 @@ def score_projects(
     scored = []
     for p in projects:
         if p.get("state") in ("archived", "blocked"):
+            continue
+        if _is_synthetic_workspace(p.get("path", "")):
             continue
 
         days = _days_since(p.get("last_active"))

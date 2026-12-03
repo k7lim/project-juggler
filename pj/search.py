@@ -251,6 +251,9 @@ def _scan_sessions(
                 "path": project.get("path", ""),
                 "agent": summary.get("agent", ""),
                 "title": title,
+                "model": summary.get("model"),
+                "node": summary.get("node"),
+                "channel": summary.get("channel"),
                 "started_at": summary.get("started_at"),
                 "ended_at": summary.get("ended_at"),
                 "match_count": title_count,
@@ -264,6 +267,9 @@ def _scan_sessions(
                 "session_id": summary.get("session_id", ""),
                 "agent": summary.get("agent", ""),
                 "title": title,
+                "model": summary.get("model"),
+                "node": summary.get("node"),
+                "channel": summary.get("channel"),
                 "snippet": snippet,
                 "role": "",
                 "started_at": summary.get("started_at"),
@@ -286,7 +292,7 @@ def _merge_session_hits(
 ) -> None:
     session_paths: dict[str, list[dict]] = {}
     for s in session_hits:
-        session_paths.setdefault(s["path"], []).append({
+        entry = {
             "session_id": s["session_id"],
             "agent": s.get("agent", ""),
             "title": s.get("title") or "",
@@ -294,7 +300,11 @@ def _merge_session_hits(
             "ended_at": s.get("ended_at"),
             "match_type": "title",
             "match_count": s.get("match_count") or 0,
-        })
+        }
+        for key in ("model", "node", "channel"):
+            if s.get(key) is not None:
+                entry[key] = s[key]
+        session_paths.setdefault(s["path"], []).append(entry)
 
     for path, sess_list in session_paths.items():
         preview = [s["title"] for s in sess_list[:3]]
@@ -341,6 +351,9 @@ def _merge_content_hits(
             "match_type": "content",
             "match_count": match_count,
         }
+        for key in ("model", "node", "channel"):
+            if hit.get(key) is not None:
+                sess_entry[key] = hit[key]
         existing = next((m for m in matches if m.get("path") == path), None)
         if existing:
             if "content" not in existing["match_fields"]:

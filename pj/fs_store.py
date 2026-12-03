@@ -14,10 +14,35 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .parsers import base
-from .parsers import agy, antigravity, claude_code, codex, kimi, pi
+from .parsers import agy, antigravity, claude_code, codex, hermes, kimi, pi
 
 # Registry of available parsers
-_PARSERS = [claude_code, codex, kimi, pi, agy, antigravity]
+_PARSERS = [claude_code, codex, hermes, kimi, pi, agy, antigravity]
+
+
+def infer_node(path: str) -> str | None:
+    """Infer origin node name from a mirrored session path (.../mirrors/<node>/...)."""
+    raw = path.split("#", 1)[0]
+    parts = Path(raw).parts
+    for i, part in enumerate(parts):
+        if part == "mirrors" and i + 1 < len(parts):
+            return parts[i + 1] or None
+    return None
+
+
+def _with_node(session: base.NormalizedSession | None) -> base.NormalizedSession | None:
+    if session is not None and session.node is None:
+        session.node = infer_node(session.source_path)
+    return session
+
+
+def _workspace_key(session: base.NormalizedSession) -> str:
+    """Grouping key for a session: repo workspace, agent:channel, or '(no workspace)'."""
+    if session.workspace:
+        return session.workspace
+    if session.channel:
+        return f"{session.agent}:{session.channel}"
+    return "(no workspace)"
 
 
 def _configured_roots() -> list[tuple[str, object]]:
@@ -75,7 +100,7 @@ def _listed_metadata():
     The metadata calls below take this shape so that fs_index can feed them
     stored rows instead, and both backends share one loop.
     """
-    return (parser.parse_metadata(path)
+    return (_with_node(parser.parse_metadata(path))
             for root, parser in _configured_roots()
             for path in parser.list_sessions(root))
 
@@ -86,7 +111,7 @@ def _group_by_workspace(
     """Group sessions into project dicts matching SessionStore.list_projects() shape."""
     grouped: dict[str, dict] = {}
     for s in sessions:
-        ws = s.workspace or "(no workspace)"
+        ws = _workspace_key(s)
         if ws not in grouped:
             grouped[ws] = {
                 "path": ws,
@@ -157,6 +182,13 @@ def cache_signatures() -> dict[str, float]:
 
 def _signature_paths(session_path: str) -> list[str]:
     """Files whose stats represent a parser session path."""
+    if "#" in session_path:
+        db_path = session_path.split("#", 1)[0]
+        out = [db_path] if os.path.isfile(db_path) else []
+        wal = f"{db_path}-wal"
+        if os.path.isfile(wal):
+            out.append(wal)
+        return out
     if os.path.isfile(session_path):
         return [session_path]
     if not os.path.isdir(session_path):
@@ -206,7 +238,7 @@ def overview_of(metas) -> dict:
             continue
         active_at = s.ended_at or s.started_at
         newest = _iso_from_ms(active_at) if active_at else None
-        for key, groups in ((s.agent, by_agent), (s.workspace or "(no workspace)", workspaces)):
+        for key, groups in ((s.agent, by_agent), (_workspace_key(s), workspaces)):
             g = groups.setdefault(key, {"sessions": 0, "newest": None})
             g["sessions"] += 1
             if newest and (g["newest"] is None or newest > g["newest"]):
@@ -224,7 +256,7 @@ def count_recent(metas, days: int = 7) -> dict[str, int]:
     counts: dict[str, int] = {}
     for s in metas:
         if s and s.started_at and s.started_at >= cutoff_ms:
-            ws = s.workspace or "(no workspace)"
+            ws = _workspace_key(s)
             counts[ws] = counts.get(ws, 0) + 1
     return counts
 
@@ -250,6 +282,8 @@ def _session_summary(meta: base.NormalizedSession) -> dict:
         "started_at": _iso_from_ms(meta.started_at) if meta.started_at else None,
         "ended_at": _iso_from_ms(meta.ended_at) if meta.ended_at else None,
         "model": meta.model,
+        "node": meta.node,
+        "channel": meta.channel,
         "duration_secs": duration_secs,
         "input_tokens": tokens.get("input_tokens"),
         "output_tokens": tokens.get("output_tokens"),
@@ -295,10 +329,13 @@ def summaries_by_project(metas, workspace_paths: list[str]) -> dict[str, list[di
     wanted = set(workspace_paths)
     grouped: dict[str, list[dict]] = {}
     for meta in metas:
-        if not meta or meta.workspace not in wanted:
+        if not meta:
+            continue
+        ws = _workspace_key(meta)
+        if ws not in wanted:
             continue
         summary = {**_session_summary(meta), "source_path": meta.source_path}
-        grouped.setdefault(meta.workspace, []).append(summary)
+        grouped.setdefault(ws, []).append(summary)
     return {ws: _sort_summaries(results) for ws, results in grouped.items()}
 
 
@@ -327,9 +364,12 @@ def search_titles(metas, query: str, limit: int = 20, sort: str = "newest") -> l
             ended_iso = _iso_from_ms(meta.ended_at) if meta.ended_at else None
             results.append({
                 "session_id": meta.session_id,
-                "path": meta.workspace or "",
+                "path": _workspace_key(meta) if (meta.workspace or meta.channel) else "",
                 "agent": meta.agent,
                 "title": meta.title,
+                "model": meta.model,
+                "node": meta.node,
+                "channel": meta.channel,
                 "started_at": iso,
                 "ended_at": ended_iso,
             })
@@ -354,10 +394,14 @@ def search_content(query: str, limit: int = 20, sort: str = "newest") -> list[di
     candidates = []
     for root, parser in _configured_roots():
         for path in parser.list_sessions(root):
-            meta = parser.parse_metadata(path)
+            meta = _with_node(parser.parse_metadata(path))
             candidates.append((_activity_ms(meta) if meta else 0,
-                               functools.partial(parser.parse_session, path)))
+                               functools.partial(_parse_session_with_node, parser, path)))
     return search_candidates(candidates, query, limit=limit, sort=sort)
+
+
+def _parse_session_with_node(parser, path: str) -> base.NormalizedSession | None:
+    return _with_node(parser.parse_session(path))
 
 
 def search_candidates(candidates, query: str, limit: int = 20,
@@ -401,10 +445,13 @@ def search_candidates(candidates, query: str, limit: int = 20,
             ended_iso = _iso_from_ms(session.ended_at) if session.ended_at else None
 
             results.append({
-                "path": session.workspace or "",
+                "path": _workspace_key(session) if (session.workspace or session.channel) else "",
                 "session_id": session.session_id,
                 "agent": session.agent,
                 "title": session.title,
+                "model": session.model,
+                "node": session.node,
+                "channel": session.channel,
                 "snippet": first_snippet,
                 "role": first_role,
                 "started_at": iso,
@@ -443,8 +490,11 @@ def get_session(
 
     for root, parser in _configured_roots():
         for path in parser.list_sessions(root):
-            # Fast path: check if session_id appears in filename
-            basename = os.path.splitext(os.path.basename(path))[0]
+            # Fast path: check if session_id appears in filename (or #sid for DB-backed sessions)
+            if "#" in path:
+                basename = path.rsplit("#", 1)[1]
+            else:
+                basename = os.path.splitext(os.path.basename(path))[0]
             if not basename.startswith(session_id) and session_id not in basename:
                 continue
 
@@ -484,13 +534,13 @@ def get_session(
 def _parse_full(parser, path, all_branches, include_tools, roles):
     # Tree-walking for claude_code, plain parse for others
     if parser.agent_slug == "claude_code":
-        return parser.parse_session_tree(
+        return _with_node(parser.parse_session_tree(
             path,
             all_branches=all_branches,
             include_tools=include_tools,
             roles=roles,
-        )
-    return parser.parse_session(path)
+        ))
+    return _with_node(parser.parse_session(path))
 
 
 def load_session_file(source_path: str, agent: str) -> dict | None:
@@ -550,6 +600,8 @@ def _session_to_dict(session: base.NormalizedSession) -> dict:
         "started_at": started_iso,
         "ended_at": ended_iso,
         "model": session.model,
+        "node": session.node,
+        "channel": session.channel,
         "messages": messages,
     }
 

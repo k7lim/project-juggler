@@ -38,7 +38,8 @@ from .parsers import base
 # v6 adds files.counts: codex message, tool-call and request counts (pj-mxs).
 # v7 rebuilds s_/t_workspace: Claude sessions keep their launch folder, not
 # the last cwd they cd'd into (pj-31b).
-SCHEMA_VERSION = "7"
+# v8 adds files.node and files.channel for multi-node & conversational provenance (pj-7iy).
+SCHEMA_VERSION = "8"
 
 _SCHEMA = """
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -48,6 +49,7 @@ CREATE TABLE files(
   size INTEGER NOT NULL, mtime_ns INTEGER NOT NULL, list_pos INTEGER NOT NULL,
   session_id TEXT, workspace TEXT, title TEXT,
   started_at INTEGER, ended_at INTEGER, activity_ms INTEGER NOT NULL, model TEXT,
+  node TEXT, channel TEXT,
   tokens TEXT, counts TEXT,
   s_session_id TEXT, s_workspace TEXT, s_title TEXT,
   s_started_at INTEGER, s_ended_at INTEGER, s_model TEXT,
@@ -245,7 +247,7 @@ def _sync(conn: sqlite3.Connection) -> dict:
         "SELECT path, id, size, mtime_ns, list_pos FROM files")}
     changed, moved, present = [], [], set()
     for path, parser, pos in _scan():
-        st = _stat(path)
+        st = _stat(path, parser)
         if st is None:
             continue
         present.add(path)
@@ -279,8 +281,9 @@ def _delete_files(conn: sqlite3.Connection, file_ids: list[int]) -> None:
 
 def _index_file(conn: sqlite3.Connection, path: str, parser, pos: int,
                 st: _Sig) -> None:
-    session = parser.parse_session(path)
-    _insert_file(conn, path, parser, pos, st, parser.parse_metadata(path), session,
+    session = fs_store._with_node(parser.parse_session(path))
+    meta = fs_store._with_node(parser.parse_metadata(path))
+    _insert_file(conn, path, parser, pos, st, meta, session,
                  _full_view(parser, path, session))
 
 
@@ -305,12 +308,13 @@ def _insert_file(conn: sqlite3.Connection, path: str, parser, pos: int,
     cur = conn.execute(
         "INSERT INTO files(path, agent, size, mtime_ns, list_pos,"
         " session_id, workspace, title, started_at, ended_at, activity_ms, model,"
+        " node, channel,"
         " tokens, counts,"
         " s_session_id, s_workspace, s_title, s_started_at, s_ended_at, s_model,"
         " first_rowid, last_rowid,"
         " t_session_id, t_workspace, t_title, t_started_at, t_ended_at, t_model,"
         " t_first_rowid, t_last_rowid)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,"
         " ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (path, parser.agent_slug, st.size, st.mtime_ns, pos,
          *_fresh_fields(meta, session), first, last,
@@ -383,12 +387,13 @@ def _verify(conn: sqlite3.Connection, sample_size: int, rng: random.Random) -> d
     rows_by_id = _rows_by_id(conn, [r[0] for r in sample])
     checked, bad = 0, []
     for file_id, path, agent, pos, *fields in sample:
-        st = _stat(path)  # taken before parsing, as _insert_file requires
+        parser = parsers[agent]
+        st = _stat(path, parser)  # taken before parsing, as _insert_file requires
         if st is None:
             continue  # gone since the sync; the next refresh drops it
         checked += 1
-        parser = parsers[agent]
-        meta, session = parser.parse_metadata(path), parser.parse_session(path)
+        meta = fs_store._with_node(parser.parse_metadata(path))
+        session = fs_store._with_node(parser.parse_session(path))
         full = _full_view(parser, path, session)
         if (stored.get(file_id, []) != _fresh_messages(session)
                 or tuple(fields) != _fresh_fields(meta, session)
@@ -401,13 +406,16 @@ def _verify(conn: sqlite3.Connection, sample_size: int, rng: random.Random) -> d
 
 
 _FIELDS = ("session_id, workspace, title, started_at, ended_at, activity_ms, model,"
+           " node, channel,"
            " tokens, counts, s_session_id, s_workspace, s_title, s_started_at, s_ended_at, s_model")
 
 
 def _fresh_fields(meta, session) -> tuple:
     """The _FIELDS values _insert_file would store for this parse."""
+    node = (meta.node if meta else None) or (session.node if session else None)
+    channel = (meta.channel if meta else None) or (session.channel if session else None)
     return (*_session_fields(meta), fs_store._activity_ms(meta) if meta else 0,
-            meta.model if meta else None, _tokens_json(meta), _counts_json(meta),
+            meta.model if meta else None, node, channel, _tokens_json(meta), _counts_json(meta),
             *_session_fields(session),
             session.model if session else None)
 
@@ -551,7 +559,7 @@ def _listed(rows: dict) -> list:
     listed = []
     for root, parser in fs_store._configured_roots():
         for pos, path in enumerate(parser.list_sessions(root)):
-            st = _stat(path)
+            st = _stat(path, parser)
             row = _clean_row(rows.get(path), parser, st)
             dirty = None if row is not None else _Dirty(path, parser, pos, st)
             listed.append((path, parser, row, dirty))
@@ -566,13 +574,20 @@ def _check_dirty_bound(listed: list) -> None:
                         " run `pj index refresh`")
 
 
-def _stat(path: str) -> _Sig | None:
+def _stat(path: str, parser=None) -> _Sig | None:
     """One os.stat for a file; for a directory, aggregate as fs_store does.
 
-    A directory session (kimi) is represented by the files inside it
-    (fs_store._signature_paths), whose growth does not change the directory's
-    own stat. None if nothing can be stat'ed.
+    DB-backed parsers (hermes) provide ``stat_session(path)`` for virtual
+    ``<db>#<session_id>`` paths. A directory session (kimi) is represented by
+    the files inside it (fs_store._signature_paths), whose growth does not
+    change the directory's own stat. None if nothing can be stat'ed.
     """
+    if parser is not None and hasattr(parser, "stat_session"):
+        res = parser.stat_session(path)
+        return _Sig(res[0], res[1]) if res is not None else None
+    if "#" in path:
+        res = fs_store.hermes.stat_session(path)
+        return _Sig(res[0], res[1]) if res is not None else None
     try:
         st = os.stat(path)
     except OSError:
@@ -607,7 +622,7 @@ def _search_content(conn: sqlite3.Connection, query: str, limit: int, sort: str)
     candidates = []
     for path, parser, row, dirty in listed:
         if row is None:
-            meta = parser.parse_metadata(path)
+            meta = fs_store._with_node(parser.parse_metadata(path))
             candidates.append((fs_store._activity_ms(meta) if meta else 0,
                                functools.partial(_parse_and_keep, dirty, meta, parsed)))
         else:
@@ -627,7 +642,7 @@ def _parse_and_keep(dirty: _Dirty, meta, parsed: dict):
     parse returns None for files it skipped, and storing that would make
     the index trust an empty session. Such files stay dirty.
     """
-    session = dirty.parser.parse_session(dirty.path)
+    session = fs_store._with_node(dirty.parser.parse_session(dirty.path))
     if session is not None and dirty.st is not None:
         parsed.setdefault(dirty.path, (dirty, meta, session))  # one row per path
     return session
@@ -645,7 +660,7 @@ def _metadata(conn: sqlite3.Connection) -> list:
     """
     listed = _listed(_indexed_rows(conn))
     _check_dirty_bound(listed)
-    return [parser.parse_metadata(path) if row is None else _stored_metadata(row)
+    return [fs_store._with_node(parser.parse_metadata(path)) if row is None else _stored_metadata(row)
             for path, parser, row, _ in listed]
 
 
@@ -721,7 +736,8 @@ def _stored_metadata(row):
         workspace=row["workspace"], title=row["title"],
         started_at=row["started_at"], ended_at=row["ended_at"], model=row["model"],
         tokens=json.loads(row["tokens"]) if row["tokens"] else None,
-        counts=json.loads(row["counts"]) if row["counts"] else None)
+        counts=json.loads(row["counts"]) if row["counts"] else None,
+        node=row["node"], channel=row["channel"])
 
 
 def _stored_full(conn: sqlite3.Connection, row) -> dict | None:
@@ -745,7 +761,8 @@ def _stored_full(conn: sqlite3.Connection, row) -> dict | None:
         session_id=row[prefix + "session_id"], agent=row["agent"], source_path=row["path"],
         workspace=row[prefix + "workspace"], title=row[prefix + "title"],
         started_at=row[prefix + "started_at"], ended_at=row[prefix + "ended_at"],
-        model=row[prefix + "model"], messages=messages))
+        model=row[prefix + "model"], messages=messages,
+        node=row["node"], channel=row["channel"]))
 
 
 def _stored_session(conn: sqlite3.Connection, row, match: tuple[str, str], rowids: list[int]):
@@ -762,7 +779,9 @@ def _stored_session(conn: sqlite3.Connection, row, match: tuple[str, str], rowid
     return base.NormalizedSession(
         session_id=row["s_session_id"], agent=row["agent"], source_path=row["path"],
         workspace=row["s_workspace"], title=row["s_title"],
-        started_at=row["s_started_at"], ended_at=row["s_ended_at"], messages=messages)
+        started_at=row["s_started_at"], ended_at=row["s_ended_at"],
+        model=row["s_model"], messages=messages,
+        node=row["node"], channel=row["channel"])
 
 
 def _matching_rowids(conn: sqlite3.Connection, match: tuple[str, str]) -> list[int]:
@@ -832,12 +851,20 @@ def _term_filters(terms: list[str], match: str) -> list[list[str]] | None:
     return usable
 
 
+def _row_workspace_key(row) -> str:
+    if row["workspace"]:
+        return row["workspace"]
+    if row["channel"]:
+        return f"{row['agent']}:{row['channel']}"
+    return "(no workspace)"
+
+
 def _candidate_sessions(conn: sqlite3.Connection, filters: list[list[str]], match: str,
                         workspaces: set[str]) -> set[str]:
     listed = _listed(_indexed_rows(conn))
     _check_dirty_bound(listed)
     rows = {row["id"]: row for _, _, row, _ in listed
-            if row is not None and row["workspace"] in workspaces}
+            if row is not None and _row_workspace_key(row) in workspaces}
     sets = [_term_candidates(conn, rows, words) for words in filters]
     found = set.intersection(*sets) if match == "all" else set.union(*sets)
     return found | {path for path, _, row, _ in listed if row is None}  # dirty: always
