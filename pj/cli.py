@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import io
 import sys
 import time
 
 from . import __version__
-from . import annotate, discover, envelope, pretty, resume, runtime_ports, schedule
+from . import annotate, compact, discover, envelope, pretty, resume, runtime_ports, schedule
 from . import search as search_mod
 from .project_sessions import project_session_data, resolve_project_detail
 from .session_store import get_store
@@ -47,13 +48,15 @@ Usage: pj show <project> [--pretty] [--sessions N]
   Journey: pj list → pj show <project> → pj chat <session_id>""",
 
     "chat": """\
-Usage: pj chat <session_id> [--pretty] [--no-tools] [--roles ROLES] [--last N]
+Usage: pj chat <session_id> [--pretty|--compact] [--no-tools] [--roles ROLES] [--last N | --around IDX [--window N]] [--max-chars N]
 
-  Display a full session conversation.
-  <session_id> is from `pj show <project>` output.
+  Display a full session conversation or a bounded message window.
+  <session_id> is from `pj show <project>` or `pj search` output.
 
   Examples:
     pj chat 2af1c985 --pretty
+    pj chat 2af1c985 --around 42 --window 5 --compact
+    pj chat 2af1c985 --compact --max-chars 4000
     pj chat 2af1c985 --pretty --no-tools --last 10
     pj chat 2af1c985 --roles user,assistant
     pj chat 2af1c985 --all-branches --pretty
@@ -73,7 +76,7 @@ Usage: pj chats [project] [--here] [--pretty] [--limit N]
   Journey: pj chats --here → pj chat <session_id>""",
 
     "search": """\
-Usage: pj search <query...> [--pretty] [--limit N] [--sort newest|relevance|oldest] [--regex]
+Usage: pj search <query...> [--pretty|--compact] [--max-chars N] [--limit N] [--sort newest|relevance|oldest] [--regex]
 
   Search projects and session content by keyword.
 
@@ -218,10 +221,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     srch.add_argument("--regex", action="store_true", help="Treat query terms as regular expressions")
     srch.add_argument("--pretty", action="store_true", help="Human-readable output")
+    srch.add_argument("--compact", action="store_true", help="Tight plain-text/markdown output (zero JSON envelope)")
+    srch.add_argument("--max-chars", type=int, default=None, help="Cap total output to at most N characters")
 
     chat_p = sub.add_parser("chat", help="Display a full session conversation")
     chat_p.add_argument("session_id", nargs="?", help="Session ID or prefix (from `pj show` output)")
     chat_p.add_argument("--pretty", action="store_true", help="Render as markdown")
+    chat_p.add_argument(
+        "--compact", action="store_true",
+        help="Tight plain-text/markdown output (defaults to --no-tools --roles user,assistant)",
+    )
+    chat_p.add_argument("--max-chars", type=int, default=None, help="Cap total output to at most N characters")
     chat_p.add_argument(
         "--all-branches", action="store_true",
         help="Show all branches including abandoned forks",
@@ -237,6 +247,14 @@ def build_parser() -> argparse.ArgumentParser:
     chat_p.add_argument("--limit", type=int, default=None, help="Max messages")
     chat_p.add_argument("--offset", type=int, default=0, help="Skip first N messages")
     chat_p.add_argument("--last", type=int, default=None, help="Show only last N messages")
+    chat_p.add_argument(
+        "--around", type=int, default=None,
+        help="Center message window around msg_idx (from `pj search`)",
+    )
+    chat_p.add_argument(
+        "--window", type=int, default=5,
+        help="Messages before and after --around (default: 5)",
+    )
 
     chats_p = sub.add_parser("chats", help="List chats/sessions for a project")
     chats_p.add_argument("project", nargs="?", help="Project name, path, or ID prefix")
@@ -444,6 +462,15 @@ def _cmd_search(args: argparse.Namespace) -> None:
     if not args.query:
         _missing_arg("search")
 
+    if args.compact and args.pretty:
+        env = envelope.err("Use either --compact or --pretty, not both", source="search")
+        print(envelope.to_json(env))
+        sys.exit(1)
+    if args.max_chars is not None and args.max_chars <= 0:
+        env = envelope.err("--max-chars must be > 0", source="search")
+        print(envelope.to_json(env))
+        sys.exit(1)
+
     start = time.monotonic()
     project_filter = args.project
     if args.here:
@@ -478,8 +505,16 @@ def _cmd_search(args: argparse.Namespace) -> None:
     if not results and not args.regex and search_mod.looks_like_regex(args.query):
         hint = search_mod.regex_hint(args.query)
 
-    if args.pretty:
-        pretty.print_search(results, args.query, regex=args.regex)
+    if args.compact:
+        print(compact.format_search(results, args.query, regex=args.regex, max_chars=args.max_chars))
+    elif args.pretty:
+        if args.max_chars is not None:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                pretty.print_search(results, args.query, regex=args.regex)
+            print(compact.truncate_text(buf.getvalue().rstrip("\n"), args.max_chars))
+        else:
+            pretty.print_search(results, args.query, regex=args.regex)
     else:
         env = envelope.ok(
             results,
@@ -494,20 +529,63 @@ def _cmd_search(args: argparse.Namespace) -> None:
             **source,
             **({"hint": hint} if hint else {}),
         )
-        print(envelope.to_json(env))
+        if args.max_chars is not None:
+            print(compact.trim_json_envelope(env, args.max_chars))
+        else:
+            print(envelope.to_json(env))
+
+
+def _slice_around(messages: list[dict], target_idx: int, window: int) -> list[dict]:
+    """Return up to `window` messages before and after the message closest to `target_idx`."""
+    if not messages:
+        return []
+    pos = min(
+        range(len(messages)),
+        key=lambda i: (abs(messages[i].get("idx", i) - target_idx), i),
+    )
+    start = max(0, pos - window)
+    end = min(len(messages), pos + window + 1)
+    return messages[start:end]
 
 
 def _cmd_chat(args: argparse.Namespace) -> None:
     if not args.session_id:
         _missing_arg("chat")
 
+    if args.compact and args.pretty:
+        env = envelope.err("Use either --compact or --pretty, not both", source="chat")
+        print(envelope.to_json(env))
+        sys.exit(1)
+    if args.max_chars is not None and args.max_chars <= 0:
+        env = envelope.err("--max-chars must be > 0", source="chat")
+        print(envelope.to_json(env))
+        sys.exit(1)
+    if args.around is not None and args.last is not None:
+        env = envelope.err("Use either --around or --last, not both", source="chat")
+        print(envelope.to_json(env))
+        sys.exit(1)
+    if args.around is not None and args.around < 0:
+        env = envelope.err("--around must be >= 0", source="chat")
+        print(envelope.to_json(env))
+        sys.exit(1)
+    if args.window < 0:
+        env = envelope.err("--window must be >= 0", source="chat")
+        print(envelope.to_json(env))
+        sys.exit(1)
+
     start = time.monotonic()
-    roles = set(args.roles.split(",")) if args.roles else None
+    if args.roles:
+        roles: set[str] | None = set(args.roles.split(","))
+    elif args.compact:
+        roles = {"user", "assistant"}
+    else:
+        roles = None
+    include_tools = not (args.no_tools or args.compact)
 
     result = get_store().get_session(
         args.session_id,
         all_branches=args.all_branches,
-        include_tools=not args.no_tools,
+        include_tools=include_tools,
         roles=roles,
     )
 
@@ -517,12 +595,17 @@ def _cmd_chat(args: argparse.Namespace) -> None:
         sys.exit(1)
 
     messages = result["messages"]
+    session_total = len(messages)
 
-    # --last takes from the end before offset/limit
-    if args.last is not None:
-        messages = messages[-args.last:]
+    if args.around is not None:
+        messages = _slice_around(messages, args.around, args.window)
+        total = session_total
+    else:
+        # --last takes from the end before offset/limit
+        if args.last is not None:
+            messages = messages[-args.last:]
+        total = len(messages)
 
-    total = len(messages)
     messages = messages[args.offset:]
     if args.limit is not None:
         messages = messages[: args.limit]
@@ -530,17 +613,33 @@ def _cmd_chat(args: argparse.Namespace) -> None:
     result["messages"] = messages
     latency_ms = int((time.monotonic() - start) * 1000)
 
-    if args.pretty:
-        pretty.print_chat(result)
+    if args.compact:
+        print(compact.format_chat(result, total_messages=total, max_chars=args.max_chars))
+    elif args.pretty:
+        if args.max_chars is not None:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                pretty.print_chat(result)
+            print(compact.truncate_text(buf.getvalue().rstrip("\n"), args.max_chars))
+        else:
+            pretty.print_chat(result)
     else:
+        meta_extra = {}
+        if args.around is not None:
+            meta_extra["around"] = args.around
+            meta_extra["window"] = args.window
         env = envelope.ok(
             result,
             total_messages=total,
             offset=args.offset,
             limit=args.limit,
             latency_ms=latency_ms,
+            **meta_extra,
         )
-        print(envelope.to_json(env))
+        if args.max_chars is not None:
+            print(compact.trim_json_envelope(env, args.max_chars))
+        else:
+            print(envelope.to_json(env))
 
 
 def _cmd_census(args: argparse.Namespace) -> None:

@@ -199,6 +199,8 @@ def _backend_content_hits(
             existing = hits_by_key.get(key)
             if existing:
                 existing["match_count"] = max(existing.get("match_count", 0), match_count)
+                if existing.get("msg_idx") is None and hit.get("msg_idx") is not None:
+                    existing["msg_idx"] = hit["msg_idx"]
                 if hit.get("snippet") and hit["snippet"] not in existing.get("snippet", ""):
                     existing["snippet"] = f"{existing.get('snippet', '')}\n{hit['snippet']}".strip()
                 continue
@@ -261,7 +263,7 @@ def _scan_sessions(
 
         content_count = _count_matches(" ".join(content_texts), terms, patterns)
         if content_count:
-            snippet = _first_matching_snippet(content_texts, terms, patterns)
+            snippet, msg_idx, msg_role = _first_matching_message(messages, terms, patterns)
             content_hits.append({
                 "path": project.get("path", ""),
                 "session_id": summary.get("session_id", ""),
@@ -271,7 +273,8 @@ def _scan_sessions(
                 "node": summary.get("node"),
                 "channel": summary.get("channel"),
                 "snippet": snippet,
-                "role": "",
+                "role": msg_role,
+                "msg_idx": msg_idx,
                 "started_at": summary.get("started_at"),
                 "ended_at": summary.get("ended_at"),
                 "match_type": "scan",
@@ -351,7 +354,7 @@ def _merge_content_hits(
             "match_type": "content",
             "match_count": match_count,
         }
-        for key in ("model", "node", "channel"):
+        for key in ("model", "node", "channel", "msg_idx"):
             if hit.get(key) is not None:
                 sess_entry[key] = hit[key]
         existing = next((m for m in matches if m.get("path") == path), None)
@@ -389,13 +392,16 @@ def _dedupe_matching_sessions(matches: list[dict]) -> None:
         sessions = m.get("matching_sessions")
         if not sessions:
             continue
-        seen = set()
+        by_sid: dict[str, dict] = {}
         deduped = []
         for s in sessions:
             sid = str(s.get("session_id", ""))
-            if sid in seen:
+            existing = by_sid.get(sid)
+            if existing is not None:
+                if existing.get("msg_idx") is None and s.get("msg_idx") is not None:
+                    existing["msg_idx"] = s["msg_idx"]
                 continue
-            seen.add(sid)
+            by_sid[sid] = s
             deduped.append(s)
         m["matching_sessions"] = deduped
 
@@ -515,6 +521,29 @@ def _count_matches(
         return sum(len(pattern.findall(text)) for pattern in patterns)
     lower = text.lower()
     return sum(lower.count(term.lower()) for term in terms if term)
+
+
+def _first_matching_message(
+    messages: list[dict],
+    terms: list[str],
+    patterns: list[Pattern[str]] | None,
+    context_chars: int = 120,
+) -> tuple[str, int | None, str]:
+    for pos, msg in enumerate(messages):
+        text = msg.get("content", "") or ""
+        idx, length = _first_match(text, terms, patterns)
+        if idx == -1:
+            continue
+        start = max(0, idx - context_chars)
+        end = min(len(text), idx + length + context_chars)
+        snippet = text[start:end].strip()
+        if start > 0:
+            snippet = "..." + snippet
+        if end < len(text):
+            snippet += "..."
+        msg_idx = msg.get("idx")
+        return snippet, (msg_idx if msg_idx is not None else pos), msg.get("role") or ""
+    return "", None, ""
 
 
 def _first_matching_snippet(

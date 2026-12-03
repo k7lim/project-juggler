@@ -424,6 +424,7 @@ def search_candidates(candidates, query: str, limit: int = 20,
         match_count = 0
         first_snippet = ""
         first_role = ""
+        first_msg_idx: int | None = None
         for msg in session.messages:
             count = _count_occurrences(msg.content, query)
             if count == 0:
@@ -432,6 +433,7 @@ def search_candidates(candidates, query: str, limit: int = 20,
             if not first_snippet:
                 first_snippet = _extract_snippet(msg.content, query)
                 first_role = msg.role
+                first_msg_idx = msg.idx
             if sort != "relevance":
                 break
 
@@ -454,6 +456,7 @@ def search_candidates(candidates, query: str, limit: int = 20,
                 "channel": session.channel,
                 "snippet": first_snippet,
                 "role": first_role,
+                "msg_idx": first_msg_idx,
                 "started_at": iso,
                 "ended_at": ended_iso,
                 "match_type": "grep",
@@ -531,8 +534,54 @@ def get_session(
     return None
 
 
+def _strip_tool_lines(content: str) -> str:
+    """Remove standalone [Tool: ...] / [Tool result] lines for --no-tools."""
+    if "[Tool" not in content:
+        return content
+    kept = [
+        line for line in content.splitlines()
+        if not (line.startswith("[Tool:") and line.endswith("]"))
+        and line.strip() != "[Tool result]"
+    ]
+    return "\n".join(kept)
+
+
+def _filter_session_messages(
+    session: base.NormalizedSession | None,
+    *,
+    include_tools: bool = True,
+    roles: set[str] | None = None,
+) -> base.NormalizedSession | None:
+    if session is None or (include_tools and not roles):
+        return session
+    filtered: list[base.NormalizedMessage] = []
+    for m in session.messages:
+        if not include_tools and m.role == "tool":
+            continue
+        if roles and m.role not in roles:
+            continue
+        content = m.content if include_tools else _strip_tool_lines(m.content)
+        if not include_tools and not content.strip():
+            continue
+        if content != m.content:
+            filtered.append(base.NormalizedMessage(
+                idx=m.idx,
+                role=m.role,
+                content=content,
+                author=m.author,
+                created_at=m.created_at,
+                branch=m.branch,
+                uuid=m.uuid,
+                parent_uuid=m.parent_uuid,
+            ))
+        else:
+            filtered.append(m)
+    session.messages = filtered
+    return session
+
+
 def _parse_full(parser, path, all_branches, include_tools, roles):
-    # Tree-walking for claude_code, plain parse for others
+    # Tree-walking for claude_code, plain parse + message filtering for others
     if parser.agent_slug == "claude_code":
         return _with_node(parser.parse_session_tree(
             path,
@@ -540,7 +589,8 @@ def _parse_full(parser, path, all_branches, include_tools, roles):
             include_tools=include_tools,
             roles=roles,
         ))
-    return _with_node(parser.parse_session(path))
+    session = _with_node(parser.parse_session(path))
+    return _filter_session_messages(session, include_tools=include_tools, roles=roles)
 
 
 def load_session_file(source_path: str, agent: str) -> dict | None:

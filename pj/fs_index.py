@@ -805,9 +805,9 @@ def _has_match(row, rowids: list[int]) -> bool:
 def _matching_messages(conn: sqlite3.Connection, row, match: tuple[str, str]) -> list:
     """[NormalizedMessage in order]: row's messages that may match, by its rowid range."""
     where, arg = match
-    return [base.NormalizedMessage(idx=ord_, role=role, content=content)
-            for ord_, role, content in conn.execute(
-                "SELECT ord, role, content FROM messages WHERE rowid BETWEEN ? AND ?"
+    return [base.NormalizedMessage(idx=(idx if idx is not None else ord_), role=role, content=content)
+            for idx, ord_, role, content in conn.execute(
+                "SELECT idx, ord, role, content FROM messages WHERE rowid BETWEEN ? AND ?"
                 f" AND {where} ORDER BY ord", (row["first_rowid"], row["last_rowid"], arg))]
 
 

@@ -478,12 +478,19 @@ def parse_session_tree(
         if msg_type not in ("user", "assistant"):
             continue
 
+        full_content = _flatten_content(node["content_raw"])
+        if not full_content.strip():
+            continue
+        msg_idx = idx
+        idx += 1
+
         role = node["role"]
         if roles and role not in roles:
             continue
 
-        content = _flatten_content_filtered(
-            node["content_raw"], include_tools=include_tools,
+        content = (
+            full_content if include_tools
+            else _flatten_content_filtered(node["content_raw"], include_tools=False)
         )
         if not content.strip():
             continue
@@ -498,7 +505,7 @@ def parse_session_tree(
                 title = first_line[:100]
 
         messages.append(NormalizedMessage(
-            idx=idx,
+            idx=msg_idx,
             role=role,
             content=content,
             author=node["author"],
@@ -507,7 +514,6 @@ def parse_session_tree(
             uuid=uuid,
             parent_uuid=node["parent_uuid"],
         ))
-        idx += 1
 
     if not messages:
         return None
