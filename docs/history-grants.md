@@ -34,3 +34,26 @@ A message hash grants every exact occurrence of that content in the specified se
 The bridge reads the policy on each request, so replacing it atomically changes grants for subsequent requests. Only authorized, classifier-cleared text and approved project labels contribute to matches, snippets, rank, counts and pages. Search accepts a nonnegative `offset`; `total` counts matching visible projects before the limit. Direct reads accept an exact ID or a unique visible prefix. A missing or inaccessible session yields the same HTTP 404 and body. Message indexes and `around` operate on the visible transcript. Scoped routes bypass the shared search-result cache. The classifier can reuse content verdicts. Authenticated health reports availability without a history inventory.
 
 Verify rollout with two clients that have different grants. A title-only query for a session restricted to one audience should return zero results for the other. Reading its ID should return 404. After removing a grant, repeat the same query and read with the same client.
+
+## Scoped pilot listener
+
+The pilot uses a separate macOS user LaunchAgent, `local.project-juggler.scoped-history`, on `127.0.0.1:9346`. It starts at login. LM Studio supplies the local Gemma classifier. Stopping the pilot disables access through this port. The shared bridge has its own job and port.
+
+The approved project-juggler client uses these settings for its own invocation:
+
+```sh
+env -u PJ_REMOTE_TOKEN \
+  PJ_REMOTE_URL=http://127.0.0.1:9346 \
+  PJ_REMOTE_TOKEN_FILE="$HOME/.config/pj-agents/project-juggler-pilot/read.token" \
+  pj search "sensitivity classifier"
+```
+
+Provision this token only to the intended client. Anyone able to read the bearer file can use its HTTP grant. Sandboxing access to raw transcripts, other token files, and the shared bridge is a separate deployment concern.
+
+The service directory is `~/.local/share/pj-scoped-history` (mode 0700). It contains the owner-managed `grants.json` (0600), the launcher `Project Juggler - Scoped History`, a runtime snapshot and `service.log`. The client token is mode 0600. The LaunchAgent plist is `~/Library/LaunchAgents/local.project-juggler.scoped-history.plist`. To revoke the client, remove its digest entry from the policy using atomic replacement. To deny all callers, install a policy containing `{"tokens": {}}`.
+
+Use `launchctl print gui/$(id -u)/local.project-juggler.scoped-history` to inspect the job. Use `launchctl bootout gui/$(id -u)/local.project-juggler.scoped-history` to stop it for this login and `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.project-juggler.scoped-history.plist` to restore it. To uninstall permanently, boot out the job, remove its plist and private runtime, and retire its client credential.
+
+The first-install entry point is `python3 scripts/install-scoped-history.py --bridge-repo /path/to/yolobox-pattern`. It requires a private grants file in the service directory. It copies committed Python sources from both repositories. To reinstall or update, boot out the job, move its plist, launcher and runtime to a private backup, retain the policy and token, then rerun the installer. Restore those backed-up files and bootstrap the plist to roll back.
+
+The December rollout was verified on macOS 15.7.7 with two disposable clients, live Gemma, and the real agent CLI. Both disposable grants were revoked before the real pilot verification. The authenticated service reported healthy and the port was loopback-only. The Login Items display name was not independently confirmed.
