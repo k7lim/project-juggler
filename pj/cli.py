@@ -7,7 +7,7 @@ import sys
 import time
 
 from . import __version__
-from . import annotate, compact, discover, envelope, pretty, resume, runtime_ports, schedule
+from . import annotate, compact, discover, envelope, pretty, remote, resume, runtime_ports, schedule
 from . import search as search_mod
 from .project_sessions import project_session_data, resolve_project_detail
 from .session_store import get_store
@@ -472,6 +472,62 @@ def _cmd_search(args: argparse.Namespace) -> None:
         print(envelope.to_json(env))
         sys.exit(1)
 
+    if remote.is_remote():
+        if args.here:
+            env = envelope.err("--here is not supported with PJ_REMOTE_URL; pass --project", source="search")
+            print(envelope.to_json(env))
+            sys.exit(1)
+        if args.regex:
+            env = envelope.err("--regex is not supported with PJ_REMOTE_URL", source="search")
+            print(envelope.to_json(env))
+            sys.exit(1)
+        start = time.monotonic()
+        try:
+            resp = remote.search(
+                args.query,
+                limit=args.limit,
+                sort=args.sort,
+                project=args.project,
+                match=args.match,
+                compact=args.compact,
+                max_chars=args.max_chars,
+            )
+        except (ValueError, RuntimeError) as exc:
+            env = envelope.err(str(exc), source="remote")
+            print(envelope.to_json(env))
+            sys.exit(1)
+        results = resp.get("results", [])
+        latency_ms = int((time.monotonic() - start) * 1000)
+        if args.compact:
+            text = resp.get("compact")
+            if text is None:
+                text = compact.format_search(results, args.query, max_chars=args.max_chars)
+            print(text)
+        elif args.pretty:
+            if args.max_chars is not None:
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    pretty.print_search(results, args.query, regex=False)
+                print(compact.truncate_text(buf.getvalue().rstrip("\n"), args.max_chars))
+            else:
+                pretty.print_search(results, args.query, regex=False)
+        else:
+            env = envelope.ok(
+                results,
+                query=args.query,
+                project=args.project,
+                match=args.match,
+                sort=args.sort,
+                total=len(results),
+                latency_ms=latency_ms,
+                source="remote",
+            )
+            if args.max_chars is not None:
+                print(compact.trim_json_envelope(env, args.max_chars))
+            else:
+                print(envelope.to_json(env))
+        return
+
     start = time.monotonic()
     project_filter = args.project
     if args.here:
@@ -585,6 +641,56 @@ def _cmd_chat(args: argparse.Namespace) -> None:
     else:
         roles = None
     include_tools = not (args.no_tools or args.compact)
+
+    if remote.is_remote():
+        try:
+            resp = remote.chat(
+                args.session_id,
+                last=args.last,
+                around=args.around,
+                window=args.window,
+                no_tools=not include_tools,
+                roles=roles,
+                compact=args.compact,
+                max_chars=args.max_chars,
+            )
+        except (ValueError, RuntimeError) as exc:
+            env = envelope.err(str(exc), source="remote")
+            print(envelope.to_json(env))
+            sys.exit(1)
+        result = resp.get("session") or {}
+        total = resp.get("total_messages", len(result.get("messages", [])))
+        latency_ms = int((time.monotonic() - start) * 1000)
+        if args.compact:
+            text = resp.get("compact")
+            if text is None:
+                text = compact.format_chat(result, total_messages=total, max_chars=args.max_chars)
+            print(text)
+        elif args.pretty:
+            if args.max_chars is not None:
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    pretty.print_chat(result)
+                print(compact.truncate_text(buf.getvalue().rstrip("\n"), args.max_chars))
+            else:
+                pretty.print_chat(result)
+        else:
+            meta_extra = {}
+            if args.around is not None:
+                meta_extra["around"] = args.around
+                meta_extra["window"] = args.window
+            env = envelope.ok(
+                result,
+                total_messages=total,
+                latency_ms=latency_ms,
+                source="remote",
+                **meta_extra,
+            )
+            if args.max_chars is not None:
+                print(compact.trim_json_envelope(env, args.max_chars))
+            else:
+                print(envelope.to_json(env))
+        return
 
     result = get_store().get_session(
         args.session_id,
