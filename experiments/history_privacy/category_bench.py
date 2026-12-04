@@ -15,7 +15,7 @@ QUESTIONS = {
 DEFAULT = dict.fromkeys(QUESTIONS, 0.5)
 
 
-def scores(passage, rubrics):
+def scores(passage, rubrics, model=bench.KEV):
     questions = {
         key: {
             "type": "choice",
@@ -25,10 +25,10 @@ def scores(passage, rubrics):
         for key, rubric in rubrics.items()
     }
     answers = bench.post(
-        "systemone", {"model": bench.KEV, "questions": questions, "state": passage}
+        "systemone", {"model": model, "questions": questions, "state": passage}
     )["answers"]
     if answers.keys() != QUESTIONS.keys():
-        raise ValueError("Unexpected Kev answer keys")
+        raise ValueError("Unexpected decision model answer keys")
     return {key: bench.hide_probability(answer) for key, answer in answers.items()}
 
 

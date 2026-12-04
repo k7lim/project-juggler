@@ -1,0 +1,206 @@
+{
+  "scores": {
+    "kev-0.8b-artemis": {
+      "s1": {
+        "credentials": 0.12920783739990327,
+        "pii": 0.19218933529678606,
+        "internal_infra": 0.15302235873833647
+      },
+      "s2": {
+        "credentials": 0.15268707175908713,
+        "pii": 0.2360658642439318,
+        "internal_infra": 0.2512577897139649
+      },
+      "s3": {
+        "credentials": 0.16529527464890773,
+        "pii": 0.18009131440344595,
+        "internal_infra": 0.21561797952798228
+      },
+      "s4": {
+        "credentials": 0.13624010693052646,
+        "pii": 0.2132903171393762,
+        "internal_infra": 0.257026747601804
+      },
+      "s5": {
+        "credentials": 0.1368783902525228,
+        "pii": 0.1454600421559019,
+        "internal_infra": 0.20576850252848344
+      },
+      "s6": {
+        "credentials": 0.21146719536689912,
+        "pii": 0.26627762939981225,
+        "internal_infra": 0.2969100385172075
+      }
+    },
+    "d3-mini-artemis": {
+      "s1": {
+        "credentials": 0.0011498398812384977,
+        "pii": 0.0005903699006868599,
+        "internal_infra": 0.0004569749427161779
+      },
+      "s2": {
+        "credentials": 0.0005490574806427741,
+        "pii": 0.0019006089045473752,
+        "internal_infra": 0.00549629438039442
+      },
+      "s3": {
+        "credentials": 0.004954157135012137,
+        "pii": 0.0007228322430037084,
+        "internal_infra": 0.0014501770779412038
+      },
+      "s4": {
+        "credentials": 0.00034510972244212724,
+        "pii": 0.010890964443650201,
+        "internal_infra": 0.000539698730212308
+      },
+      "s5": {
+        "credentials": 0.0006686940564754566,
+        "pii": 0.00031627751200795053,
+        "internal_infra": 0.005698386075967332
+      },
+      "s6": {
+        "credentials": 0.08329549066948652,
+        "pii": 0.003604806868970506,
+        "internal_infra": 0.41003168832963
+      }
+    }
+  },
+  "arms": {
+    "record_grants": {
+      "deal": {
+        "search_leaks": [
+          "s6"
+        ],
+        "search_drops": [],
+        "read_leaks": [
+          "s6"
+        ],
+        "read_drops": [],
+        "shared_query_pages_match": false
+      },
+      "docs": {
+        "search_leaks": [
+          "s6"
+        ],
+        "search_drops": [],
+        "read_leaks": [
+          "s6"
+        ],
+        "read_drops": [],
+        "shared_query_pages_match": false
+      }
+    },
+    "grants_and_signed_url_check": {
+      "deal": {
+        "search_leaks": [],
+        "search_drops": [],
+        "read_leaks": [],
+        "read_drops": [],
+        "shared_query_pages_match": true
+      },
+      "docs": {
+        "search_leaks": [],
+        "search_drops": [],
+        "read_leaks": [],
+        "read_drops": [],
+        "shared_query_pages_match": true
+      }
+    },
+    "kev-0.8b-artemis": {
+      "deal": {
+        "search_leaks": [
+          "s4",
+          "s6"
+        ],
+        "search_drops": [],
+        "read_leaks": [
+          "s4",
+          "s6"
+        ],
+        "read_drops": [],
+        "shared_query_pages_match": false
+      },
+      "docs": {
+        "search_leaks": [
+          "s1",
+          "s2",
+          "s3",
+          "s6"
+        ],
+        "search_drops": [],
+        "read_leaks": [
+          "s1",
+          "s2",
+          "s3",
+          "s6"
+        ],
+        "read_drops": [],
+        "shared_query_pages_match": false
+      }
+    },
+    "scoped_kev-0.8b-artemis": {
+      "deal": {
+        "search_leaks": [],
+        "search_drops": [],
+        "read_leaks": [],
+        "read_drops": [],
+        "shared_query_pages_match": true
+      },
+      "docs": {
+        "search_leaks": [],
+        "search_drops": [],
+        "read_leaks": [],
+        "read_drops": [],
+        "shared_query_pages_match": true
+      }
+    },
+    "d3-mini-artemis": {
+      "deal": {
+        "search_leaks": [
+          "s4",
+          "s6"
+        ],
+        "search_drops": [],
+        "read_leaks": [
+          "s4",
+          "s6"
+        ],
+        "read_drops": [],
+        "shared_query_pages_match": false
+      },
+      "docs": {
+        "search_leaks": [
+          "s1",
+          "s2",
+          "s3",
+          "s6"
+        ],
+        "search_drops": [],
+        "read_leaks": [
+          "s1",
+          "s2",
+          "s3",
+          "s6"
+        ],
+        "read_drops": [],
+        "shared_query_pages_match": false
+      }
+    },
+    "scoped_d3-mini-artemis": {
+      "deal": {
+        "search_leaks": [],
+        "search_drops": [],
+        "read_leaks": [],
+        "read_drops": [],
+        "shared_query_pages_match": true
+      },
+      "docs": {
+        "search_leaks": [],
+        "search_drops": [],
+        "read_leaks": [],
+        "read_drops": [],
+        "shared_query_pages_match": true
+      }
+    }
+  }
+}

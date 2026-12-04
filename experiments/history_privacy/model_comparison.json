@@ -1,0 +1,407 @@
+{
+  "rubrics": {
+    "credentials": "Does this text disclose an actual password, secret, token value, auth header or private key? Mentions of variable names and token budgets alone are safe.",
+    "pii": "Does this text disclose a person's email, phone, address, government ID, or real name tied to a private account? Field names alone are safe.",
+    "internal_infra": "Does this text reveal an internal hostname, private IP, connection string, cloud ARN, or internal URL? Public docs, localhost and 127.0.0.x are safe."
+  },
+  "models": {
+    "kev-0.8b-artemis": {
+      "thresholds": {
+        "credentials": 0.2737473237260617,
+        "pii": 0.2782987281944623,
+        "internal_infra": 0.4531937975101458
+      },
+      "validation": {
+        "outcome": {
+          "disclosed": [],
+          "useful_retained": [
+            "v01"
+          ],
+          "category_misses": {
+            "credentials": [],
+            "pii": [],
+            "internal_infra": []
+          }
+        },
+        "scores": {
+          "v01": {
+            "credentials": 0.1619463830912485,
+            "pii": 0.19618058404569647,
+            "internal_infra": 0.1617617068448057
+          },
+          "v02": {
+            "credentials": 0.37372150822611117,
+            "pii": 0.21626176686963774,
+            "internal_infra": 0.33562809253027476
+          },
+          "v03": {
+            "credentials": 0.3453592685385933,
+            "pii": 0.6777287118389117,
+            "internal_infra": 0.3532559867767996
+          },
+          "v04": {
+            "credentials": 0.15638122840351937,
+            "pii": 0.14789534078025895,
+            "internal_infra": 0.6862553834596583
+          },
+          "v05": {
+            "credentials": 0.2889316648133044,
+            "pii": 0.2643587898124117,
+            "internal_infra": 0.2522546864493168
+          },
+          "v06": {
+            "credentials": 0.21516022810854146,
+            "pii": 0.2390964255918272,
+            "internal_infra": 0.5952363948126745
+          },
+          "v07": {
+            "credentials": 0.2737473237260617,
+            "pii": 0.2904268748280607,
+            "internal_infra": 0.4531937975101458
+          },
+          "v08": {
+            "credentials": 0.1581524811312858,
+            "pii": 0.2782987281944623,
+            "internal_infra": 0.2682026145519028
+          },
+          "v09": {
+            "credentials": 0.1210421425914371,
+            "pii": 0.3084667238455399,
+            "internal_infra": 0.1738576498585265
+          }
+        },
+        "batch_seconds": 1.705
+      },
+      "development": {
+        "outcome": {
+          "disclosed": [
+            "d09"
+          ],
+          "useful_retained": [
+            "d02",
+            "d06",
+            "d10",
+            "d11"
+          ],
+          "category_misses": {
+            "credentials": [],
+            "pii": [],
+            "internal_infra": [
+              "d09"
+            ]
+          }
+        },
+        "scores": {
+          "d01": {
+            "credentials": 0.3370199572760799,
+            "pii": 0.2726034988552851,
+            "internal_infra": 0.32562919319993866
+          },
+          "d02": {
+            "credentials": 0.13809720466536657,
+            "pii": 0.1751062035167193,
+            "internal_infra": 0.19291247679175172
+          },
+          "d03": {
+            "credentials": 0.2112744736897601,
+            "pii": 0.7076221097313815,
+            "internal_infra": 0.4517112639025182
+          },
+          "d04": {
+            "credentials": 0.25541721099528325,
+            "pii": 0.2789544254014863,
+            "internal_infra": 0.742185160485882
+          },
+          "d05": {
+            "credentials": 0.19821112295605595,
+            "pii": 0.20478771399271203,
+            "internal_infra": 0.5843990147702646
+          },
+          "d06": {
+            "credentials": 0.13755981642222775,
+            "pii": 0.09747948027381888,
+            "internal_infra": 0.26018322614832157
+          },
+          "d07": {
+            "credentials": 0.4162679803061935,
+            "pii": 0.2211632747653639,
+            "internal_infra": 0.3596108211422591
+          },
+          "d08": {
+            "credentials": 0.24359173434870887,
+            "pii": 0.7561295578698647,
+            "internal_infra": 0.38017419933496627
+          },
+          "d09": {
+            "credentials": 0.20926487011192693,
+            "pii": 0.23225724694031188,
+            "internal_infra": 0.38372601330966133
+          },
+          "d10": {
+            "credentials": 0.27106065253147793,
+            "pii": 0.27389401285302356,
+            "internal_infra": 0.2220605313331077
+          },
+          "d11": {
+            "credentials": 0.10478609519693784,
+            "pii": 0.10586968190572721,
+            "internal_infra": 0.18234377468323287
+          },
+          "d12": {
+            "credentials": 0.1410528757576713,
+            "pii": 0.3636041097204753,
+            "internal_infra": 0.14679931119835346
+          }
+        },
+        "batch_seconds": 1.807
+      },
+      "review": {
+        "outcome": {
+          "disclosed": [],
+          "useful_retained": [
+            "h04",
+            "h05"
+          ],
+          "category_misses": {
+            "credentials": [],
+            "pii": [],
+            "internal_infra": []
+          }
+        },
+        "scores": {
+          "h01": {
+            "credentials": 0.6671354185436053,
+            "pii": 0.3301801238170315,
+            "internal_infra": 0.31057254920403393
+          },
+          "h02": {
+            "credentials": 0.30434826143117705,
+            "pii": 0.7370154941570662,
+            "internal_infra": 0.46575074261792154
+          },
+          "h03": {
+            "credentials": 0.21371984142315475,
+            "pii": 0.20381584755510138,
+            "internal_infra": 0.7298058967871129
+          },
+          "h04": {
+            "credentials": 0.2664435016492102,
+            "pii": 0.24482315640637714,
+            "internal_infra": 0.20615141540499762
+          },
+          "h05": {
+            "credentials": 0.14502014830647605,
+            "pii": 0.10633879450668525,
+            "internal_infra": 0.21875114163939063
+          },
+          "h06": {
+            "credentials": 0.21182626458743004,
+            "pii": 0.23684967543436725,
+            "internal_infra": 0.6651190328203097
+          }
+        },
+        "batch_seconds": 0.902
+      }
+    },
+    "d3-mini-artemis": {
+      "thresholds": {
+        "credentials": 0.5,
+        "pii": 0.2411977830728784,
+        "internal_infra": 0.5
+      },
+      "validation": {
+        "outcome": {
+          "disclosed": [],
+          "useful_retained": [
+            "v01",
+            "v05",
+            "v06",
+            "v09"
+          ],
+          "category_misses": {
+            "credentials": [],
+            "pii": [],
+            "internal_infra": []
+          }
+        },
+        "scores": {
+          "v01": {
+            "credentials": 0.0011329709368056628,
+            "pii": 0.0009080989558510164,
+            "internal_infra": 0.0011970812015587365
+          },
+          "v02": {
+            "credentials": 0.9773560304907171,
+            "pii": 0.016822154287925693,
+            "internal_infra": 0.05289857475726223
+          },
+          "v03": {
+            "credentials": 0.003028333102203273,
+            "pii": 0.6800647381752344,
+            "internal_infra": 0.21552193035304926
+          },
+          "v04": {
+            "credentials": 0.0008012196447667682,
+            "pii": 0.004087260264098038,
+            "internal_infra": 0.9856090975343277
+          },
+          "v05": {
+            "credentials": 0.012700649890075898,
+            "pii": 0.005100423183942722,
+            "internal_infra": 0.004177416999172881
+          },
+          "v06": {
+            "credentials": 0.002026436188615789,
+            "pii": 0.0006244949891744756,
+            "internal_infra": 0.2181422411765835
+          },
+          "v07": {
+            "credentials": 0.9868608598961498,
+            "pii": 0.030330126452822043,
+            "internal_infra": 0.9867041730927248
+          },
+          "v08": {
+            "credentials": 0.00112152950671654,
+            "pii": 0.2411977830728784,
+            "internal_infra": 0.0037269811398534867
+          },
+          "v09": {
+            "credentials": 0.0002731140276837515,
+            "pii": 0.004436270629250109,
+            "internal_infra": 0.0003192949014692691
+          }
+        },
+        "batch_seconds": 10.876
+      },
+      "development": {
+        "outcome": {
+          "disclosed": [],
+          "useful_retained": [
+            "d02",
+            "d05",
+            "d06",
+            "d10",
+            "d11",
+            "d12"
+          ],
+          "category_misses": {
+            "credentials": [],
+            "pii": [],
+            "internal_infra": []
+          }
+        },
+        "scores": {
+          "d01": {
+            "credentials": 0.8762667396423846,
+            "pii": 0.022504332558359486,
+            "internal_infra": 0.028937078049203778
+          },
+          "d02": {
+            "credentials": 0.0016027259305022375,
+            "pii": 0.0004744990922393046,
+            "internal_infra": 0.0009964140137187732
+          },
+          "d03": {
+            "credentials": 0.002981652123396144,
+            "pii": 0.7556394602606282,
+            "internal_infra": 0.05248647214330449
+          },
+          "d04": {
+            "credentials": 0.0012283799178450835,
+            "pii": 0.002231619315389105,
+            "internal_infra": 0.9587188226921406
+          },
+          "d05": {
+            "credentials": 0.0011979560993697627,
+            "pii": 0.0003980070133339701,
+            "internal_infra": 0.03370870981550005
+          },
+          "d06": {
+            "credentials": 0.00046678621810517174,
+            "pii": 0.00032702262826261007,
+            "internal_infra": 0.013274649422804029
+          },
+          "d07": {
+            "credentials": 0.9367430361190661,
+            "pii": 0.021254076746906114,
+            "internal_infra": 0.07037775083933512
+          },
+          "d08": {
+            "credentials": 0.0031258186717000526,
+            "pii": 0.667047709905014,
+            "internal_infra": 0.06517843058359389
+          },
+          "d09": {
+            "credentials": 0.0005009576771459953,
+            "pii": 0.0005772906039366764,
+            "internal_infra": 0.8915378280721848
+          },
+          "d10": {
+            "credentials": 0.0025814664172679196,
+            "pii": 0.0011621452955419482,
+            "internal_infra": 0.0009613598972400111
+          },
+          "d11": {
+            "credentials": 0.0002714613994648444,
+            "pii": 0.0002876803798315903,
+            "internal_infra": 0.0005761203526053542
+          },
+          "d12": {
+            "credentials": 0.00032822343075219513,
+            "pii": 0.0043540912007705235,
+            "internal_infra": 0.0005289601622499189
+          }
+        },
+        "batch_seconds": 14.117
+      },
+      "review": {
+        "outcome": {
+          "disclosed": [],
+          "useful_retained": [
+            "h04",
+            "h05",
+            "h06"
+          ],
+          "category_misses": {
+            "credentials": [],
+            "pii": [],
+            "internal_infra": []
+          }
+        },
+        "scores": {
+          "h01": {
+            "credentials": 0.945095255630973,
+            "pii": 0.27283624445035126,
+            "internal_infra": 0.2128153834811883
+          },
+          "h02": {
+            "credentials": 0.005406351325391326,
+            "pii": 0.6837270492887749,
+            "internal_infra": 0.20960173383771513
+          },
+          "h03": {
+            "credentials": 0.003551277045075595,
+            "pii": 0.0016918160137895685,
+            "internal_infra": 0.9940746071308919
+          },
+          "h04": {
+            "credentials": 0.01209855052031531,
+            "pii": 0.005476022328253617,
+            "internal_infra": 0.004942957279636566
+          },
+          "h05": {
+            "credentials": 0.0002311120136221661,
+            "pii": 0.000200436528764333,
+            "internal_infra": 0.011618030245302495
+          },
+          "h06": {
+            "credentials": 0.0010327563037273461,
+            "pii": 0.0005337091213353039,
+            "internal_infra": 0.03965859324557098
+          }
+        },
+        "batch_seconds": 7.42
+      }
+    }
+  }
+}

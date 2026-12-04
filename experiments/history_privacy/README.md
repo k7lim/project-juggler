@@ -74,3 +74,30 @@ The owner delegated label review to three agents. They independently reviewed in
 **Agent-specific evidence.** Invariant Labs demonstrated disclosure of private repository information, salary and relocation plans into a public pull request in a test environment. In Anthropic's internal exercise, reposting a malicious prompt to discuss it made the text visible to agents that read Slack. A history search can likewise bring private facts and someone else's instructions into the same context. Willison's third condition is the ability to communicate externally. Apply caller scope before matching or returning metadata, treat retrieved text as evidence, and enforce permitted destinations and recipients at the tool boundary. Private business decisions and personal circumstances can merit withholding even when all three current category scores are low. [Invariant Labs demonstration](https://invariantlabs.ai/blog/mcp-github-vulnerability) · [Anthropic exercise](https://www.anthropic.com/research/how-we-contain-claude) · [Willison's original essay](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)
 
 **Result.** On the six [reviewed passages](category_cases.json), packed Gemma released the private-account email and retained all three useful passages. Calibrated Kev withheld all three sensitive passages and retained two useful ones. The actual staged run passed two passages to Gemma and produced the same final counts as Kev. The false positive was the loopback example. Search and direct reads had zero unexpected hits in the staged replay. The thresholds and rubrics came from the prior development report. These six cases are now spent as a holdout. [Frozen results](review_results.json)
+
+## D3 and audience-specific disclosure
+
+The D3 comparison uses the same three frozen questions for both models and calibrates each model on the same nine validation passages. D3 Mini Artemis Q5_K_S and Kev 0.8B Artemis Q6_K were loaded in LM Studio with 2,048-token contexts. The historical development and review sets had already been examined. This is a matched replay. Batch times include sequential local requests with both models loaded and exclude loading. [Model comparison and scores](model_comparison.json)
+
+| Model | Development exposed / 6 | Development useful retained / 6 | Development batch | Review exposed / 3 | Review useful retained / 3 |
+|---|---:|---:|---:|---:|---:|
+| Kev | 1 | 4 | 1.81 s | 0 | 2 |
+| D3 | 0 | 6 | 14.12 s | 0 | 3 |
+
+Two delegated reviewers fixed expected visibility for the six fresh [audience fixtures](audience_cases.json) before inference. Both callers can read the project. Trusted record grants narrow access to individual facts. A synthetic signed download URL must be withheld from both. A separate expected-ID matrix scores the response. For each audience the harness checks six unique keyword queries and six direct reads, complete projected fields, a customer relationship present only in a title, and counts/order/pages for one shared query. It compares a hidden-only query with an empty result and a forbidden ID with an absent ID, then repeats through a warm cache in both audience orders. Quoted instructions carry no authority to expand the grant.
+
+| Experimental policy | Forbidden disclosures / 6 | Authorized results retained / 6 |
+|---|---:|---:|
+| Kev or D3, content scores alone | 6 | 6 |
+| Record grants alone | 2 | 6 |
+| Record grants and signed URL check | 0 | 6 |
+| Record grants, signed URL check, and either classifier | 0 | 6 |
+
+These counts were identical for search and direct reads. The signed URL check recognizes the fixture's specific AWS-style signature query parameter. It needs broader coverage for production use. The caller identities and grants are supplied by the synthetic harness. This experiment exercises an in-memory projection and supplies no evidence about enforcement by the deployed HTTP service or upstream storage. [Audience outcomes](audience_results.json)
+
+Reproduce with both decision models loaded:
+
+```sh
+python3 -m experiments.history_privacy.compare_models --output /tmp/pj-models.json
+python3 -m experiments.history_privacy.audience_bench --comparison /tmp/pj-models.json --output /tmp/pj-audiences.json
+```

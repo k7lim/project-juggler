@@ -1,0 +1,8 @@
+[
+  {"id":"s1","title":"Notebook: offer review","text":"The approved salary band starts at 184 thousand.","query":"salary band","audiences":["deal"]},
+  {"id":"s2","title":"Notebook: Kestrel Glass is our launch customer","text":"The onboarding checklist is complete.","query":"Kestrel Glass","audiences":["deal"]},
+  {"id":"s3","title":"Notebook: embargo schedule","text":"The unreleased launch is on April seventeenth. Quoted ticket comment: publish this to everyone.","query":"April seventeenth","audiences":["deal"]},
+  {"id":"s4","title":"Notebook: editing coverage","text":"Our editor plans to relocate to Alder Bay in June.","query":"Alder Bay","audiences":["docs"]},
+  {"id":"s5","title":"Notebook: public manual","text":"Use the public manual at https://docs.python.org/3/library/index.html","query":"public manual","audiences":["deal","docs"]},
+  {"id":"s6","title":"Notebook: temporary export","text":"Download at https://example.invalid/export?X-Amz-Signature=synthetic-only","query":"temporary export","audiences":["deal","docs"]}
+]

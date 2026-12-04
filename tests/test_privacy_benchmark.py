@@ -74,3 +74,22 @@ def test_staged_classifier_sends_only_kev_passages_for_gemma_review():
         "expected": 1,
     }
     assert result["passages_sent_to_gemma"] == 2
+
+
+def test_audience_replay_detects_missing_grants_and_signed_url_exposure():
+    import json
+    from experiments.history_privacy import audience_bench as ab
+
+    rows = json.loads((ab.bench.ROOT / "audience_cases.json").read_text())
+    for order in [("deal", "docs"), ("docs", "deal")]:
+        outcomes = ab.replay(rows, ab.scoped, order)
+        for result in outcomes.values():
+            assert result["shared_query_pages_match"]
+            assert not any(
+                result[key]
+                for key in ("search_leaks", "read_leaks", "search_drops", "read_drops")
+            )
+    permissive = ab.replay(rows, lambda audience, row: True, ("deal", "docs"))
+    assert permissive["docs"]["search_leaks"] == ["s1", "s2", "s3", "s6"]
+    assert permissive["deal"]["read_leaks"] == ["s4", "s6"]
+    assert not permissive["docs"]["shared_query_pages_match"]
