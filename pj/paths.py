@@ -30,3 +30,7 @@ def cache_file() -> Path:
 
 def index_path() -> Path:
     return data_dir() / "session_index.sqlite3"
+
+
+def mirrors_dir() -> Path:
+    return data_dir() / "mirrors"

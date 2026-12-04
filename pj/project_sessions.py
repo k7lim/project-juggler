@@ -22,6 +22,7 @@ def project_session_data(project: dict, limit: int) -> dict:
         latest = sessions[0]
         resume_cmd = resume.full_resume_command(
             project["path"], latest["agent"], latest["session_id"],
+            node=latest.get("node"),
         )
         details = get_store().session_details([s["session_id"] for s in sessions])
         for session in sessions:

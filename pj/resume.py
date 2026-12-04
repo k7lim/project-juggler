@@ -34,6 +34,17 @@ def resume_command(agent: str, session_id: str) -> str:
     return template.format(agent=agent, session_id=shlex.quote(str(session_id)))
 
 
-def full_resume_command(path: str, agent: str, session_id: str) -> str:
-    """Build 'cd DIR && <agent-specific resume command>' for shell use."""
-    return f"cd {shlex.quote(path)} && {resume_command(agent, session_id)}"
+def full_resume_command(
+    path: str,
+    agent: str,
+    session_id: str,
+    *,
+    node: str | None = None,
+) -> str:
+    """Build 'cd DIR && <agent-specific resume command>' (or ssh hint for remote nodes)."""
+    cmd = resume_command(agent, session_id)
+    is_synthetic = "/" not in path and ":" in path
+    inner = cmd if is_synthetic else f"cd {shlex.quote(path)} && {cmd}"
+    if node:
+        return f"ssh -t {shlex.quote(node)} {shlex.quote(inner)}"
+    return inner

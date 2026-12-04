@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import functools
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import paths
 from .parsers import base
 from .parsers import agy, antigravity, claude_code, codex, hermes, kimi, pi
 
@@ -91,7 +93,61 @@ def _configured_roots() -> list[tuple[str, object]]:
     ):
         _add(str(sandbox_home / relative), parser)
 
+    # Auto-discover mirrored remote nodes under <data_dir>/mirrors/<node>/<agent>/...
+    mirrors_root = paths.mirrors_dir()
+    if mirrors_root.is_dir():
+        try:
+            node_dirs = sorted(
+                d for d in mirrors_root.iterdir()
+                if d.is_dir() and not d.name.startswith(".")
+            )
+        except OSError:
+            node_dirs = []
+        mirror_layouts = (
+            (("claude/projects", "claude_code/projects", "claude"), claude_code),
+            (("codex/sessions", "codex"), codex),
+            (("hermes",), hermes),
+            (("pi/agent/sessions", "pi/sessions", "pi"), pi),
+            (("kimi/sessions", "kimi"), kimi),
+            (("agy/brain", "agy"), agy),
+        )
+        for node_dir in node_dirs:
+            for candidates, parser in mirror_layouts:
+                for rel in candidates:
+                    cand = node_dir / rel
+                    if cand.is_dir():
+                        _add(str(cand), parser)
+                        break
+
     return pairs
+
+
+def mirror_freshness() -> dict[str, dict]:
+    """Return per-node mirror sync freshness from <data_dir>/mirrors/<node>/.last_sync."""
+    mirrors_root = paths.mirrors_dir()
+    if not mirrors_root.is_dir():
+        return {}
+    out: dict[str, dict] = {}
+    now = time.time()
+    try:
+        node_dirs = sorted(
+            d for d in mirrors_root.iterdir()
+            if d.is_dir() and not d.name.startswith(".")
+        )
+    except OSError:
+        return {}
+    for node_dir in node_dirs:
+        marker = node_dir / ".last_sync"
+        try:
+            st = marker.stat()
+        except OSError:
+            out[node_dir.name] = {"last_sync": None, "age_secs": None}
+            continue
+        out[node_dir.name] = {
+            "last_sync": datetime.fromtimestamp(st.st_mtime, tz=timezone.utc).isoformat(),
+            "age_secs": max(0, int(now - st.st_mtime)),
+        }
+    return out
 
 
 def _listed_metadata():

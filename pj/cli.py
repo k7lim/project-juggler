@@ -432,6 +432,7 @@ def _cmd_resume(args: argparse.Namespace) -> None:
     latest = sessions[0]
     cmd = resume.full_resume_command(
         project["path"], latest["agent"], latest["session_id"],
+        node=latest.get("node"),
     )
     print(cmd)
 
@@ -516,6 +517,8 @@ def _cmd_search(args: argparse.Namespace) -> None:
         else:
             pretty.print_search(results, args.query, regex=args.regex)
     else:
+        from . import fs_store
+        nodes = fs_store.mirror_freshness()
         env = envelope.ok(
             results,
             query=args.query,
@@ -527,6 +530,7 @@ def _cmd_search(args: argparse.Namespace) -> None:
             total=len(results),
             latency_ms=latency_ms,
             **source,
+            **({"nodes": nodes} if nodes else {}),
             **({"hint": hint} if hint else {}),
         )
         if args.max_chars is not None:

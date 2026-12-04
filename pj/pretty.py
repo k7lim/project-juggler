@@ -482,7 +482,9 @@ def print_search(results: list[dict], query: str | list[str], regex: bool = Fals
                 when = _relative_time(_session_activity_time(s))
                 sid = str(s.get("session_id", ""))[:12]
                 agent = s.get("agent", "")
-                cmd = resume_mod.full_resume_command(path, agent, s.get("session_id", ""))
+                cmd = resume_mod.full_resume_command(
+                    path, agent, s.get("session_id", ""), node=s.get("node"),
+                )
                 print(f"    {_highlight(title, query)}  {_c('2', f'({when}, {sid})')}")
                 print(f"      {_c('36', cmd)}")
         else:

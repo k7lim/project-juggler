@@ -112,7 +112,8 @@ def status() -> dict:
     info = {"path": str(index), "exists": index.exists(), "bytes": None,
             "schema_version": None, "schema_matches": False,
             "indexed_files": None, "dirty_files": None, "built_at": None,
-            "fts5": _fts5_available()}
+            "fts5": _fts5_available(),
+            "nodes": fs_store.mirror_freshness()}
     if not info["exists"]:
         return info
     info["bytes"] = index.stat().st_size
