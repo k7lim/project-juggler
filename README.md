@@ -549,3 +549,5 @@ pj show myproject --sessions 5
 ```
 
 The `--pretty` flag is for humans. Omit it when piping to agents or scripts.
+
+The host bridge supports [per-caller history grants](docs/history-grants.md) for agent search and direct session reads.
