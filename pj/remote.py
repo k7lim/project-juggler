@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -52,8 +53,13 @@ def _post(endpoint: str, payload: dict, *, timeout: float = 30.0) -> dict:
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
+    except (TimeoutError, socket.timeout) as exc:
+        raise RuntimeError(f"remote {endpoint} timed out after {timeout:g}s") from exc
     except urllib.error.HTTPError as exc:
-        raw = exc.read().decode("utf-8", errors="replace")
+        try:
+            raw = exc.read().decode("utf-8", errors="replace")
+        except (TimeoutError, socket.timeout) as read_error:
+            raise RuntimeError(f"remote {endpoint} timed out after {timeout:g}s") from read_error
         try:
             body = json.loads(raw)
             msg = body.get("error") or f"HTTP {exc.code}"
@@ -61,6 +67,8 @@ def _post(endpoint: str, payload: dict, *, timeout: float = 30.0) -> dict:
             msg = raw.strip() or f"HTTP {exc.code}"
         raise RuntimeError(f"remote {endpoint} failed ({exc.code}): {msg}") from exc
     except urllib.error.URLError as exc:
+        if isinstance(exc.reason, (TimeoutError, socket.timeout)):
+            raise RuntimeError(f"remote {endpoint} timed out after {timeout:g}s") from exc
         raise RuntimeError(f"remote {endpoint} unreachable: {exc.reason}") from exc
 
 

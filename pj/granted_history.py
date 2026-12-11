@@ -20,7 +20,7 @@ def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _grants(path, authorization):
+def _policy(path):
     policy = json.loads(Path(path).read_text(encoding="utf-8"))
     if (
         not isinstance(policy, dict)
@@ -28,6 +28,11 @@ def _grants(path, authorization):
         or not isinstance(policy["tokens"], dict)
     ):
         raise ValueError("invalid grant policy")
+    return policy["tokens"]
+
+
+def _grants(path, authorization):
+    tokens = _policy(path)
     scheme, _, token = authorization.partition(" ")
     if (
         scheme.lower() != "bearer"
@@ -36,9 +41,13 @@ def _grants(path, authorization):
         or any(c.isspace() for c in token)
     ):
         return None
-    records = policy["tokens"].get(digest(token))
+    records = tokens.get(digest(token))
     if records is None:
         return None
+    return _records(records)
+
+
+def _records(records):
     if not isinstance(records, list):
         raise ValueError("invalid records")
     grants = {}
@@ -140,6 +149,26 @@ def _classified(sessions, redact, model):
         return out
 
     return redact(project, model)[0]
+
+
+def warm_grants(policy_path, require_classifier, redact):
+    """Prime the process-local classifier without caching any audience projection."""
+    model = require_classifier()
+    seen = set()
+    failed = 0
+    for records in _policy(policy_path).values():
+        for grant in _records(records).values():
+            key = json.dumps(grant, sort_keys=True)
+            if key in seen:
+                continue
+            seen.add(key)
+            try:
+                session = _visible(grant)
+                if session:
+                    _classified([session], redact, model)
+            except Exception:
+                failed += 1
+    return failed
 
 
 def _search(sessions, params):

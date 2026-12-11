@@ -45,13 +45,8 @@ def main():
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(git(ROOT, "show", "HEAD:" + name))
         (stage / "bridge.py").write_bytes(bridge)
-        (stage / "run.py").write_text(
-            "import os, runpy\n"
-            'bridge = runpy.run_path(os.path.join(os.path.dirname(__file__), "bridge.py"))\n'
-            'if not os.environ.get("YOLOBOX_PJ_GRANTS_FILE"):\n'
-            '    raise SystemExit("grant policy required")\n'
-            f'with bridge["make_server"]("127.0.0.1", {PORT}) as server:\n'
-            "    server.serve_forever()\n"
+        (stage / "run.py").write_bytes(
+            git(ROOT, "show", "HEAD:scripts/run-scoped-history.py")
         )
         # Install the Python package and launcher outside the agent workspace.
         runtime = SUPPORT / "runtime"

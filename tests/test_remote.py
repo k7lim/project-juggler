@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -132,3 +133,18 @@ def test_remote_search_and_chat_compact_and_json(monkeypatch, tmp_path, capsys):
     finally:
         server.shutdown()
         server.server_close()
+
+
+@pytest.mark.parametrize("command", ["search", "chat"])
+def test_socket_timeout_uses_cli_error_envelope(command, monkeypatch, capsys):
+    def timeout(*args, **kwargs):
+        raise socket.timeout("socket timed out")
+
+    monkeypatch.setenv("PJ_REMOTE_URL", "http://localhost:9999")
+    monkeypatch.setattr("urllib.request.urlopen", timeout)
+    with pytest.raises(SystemExit) as exc:
+        cli.main([command, "demo"])
+    assert exc.value.code == 1
+    envelope = json.loads(capsys.readouterr().out)
+    assert envelope["success"] is False
+    assert f"/{command} timed out after 30s" in envelope["meta"]["error"]

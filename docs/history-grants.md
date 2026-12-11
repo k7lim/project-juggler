@@ -57,3 +57,9 @@ Use `launchctl print gui/$(id -u)/local.project-juggler.scoped-history` to inspe
 The first-install entry point is `python3 scripts/install-scoped-history.py --bridge-repo /path/to/yolobox-pattern`. It requires a private grants file in the service directory. It copies committed Python sources from both repositories. To reinstall or update, boot out the job, move its plist, launcher and runtime to a private backup, retain the policy and token, then rerun the installer. Restore those backed-up files and bootstrap the plist to roll back.
 
 The December rollout was verified on macOS 15.7.7 with two disposable clients, live Gemma, and the real agent CLI. Both disposable grants were revoked before the real pilot verification. The authenticated service reported healthy and the port was loopback-only. The Login Items display name was not independently confirmed.
+
+## Agent listener startup and timeouts
+
+Janine and Lex use the separate `local.project-juggler.agent-history` job. Its launcher reads `PJ_AGENT_HISTORY_HOST` and `PJ_AGENT_HISTORY_PORT`. The installed scoped launcher starts a background pass through the configured grants and warms the bridge's in-memory classifier cache. Identical grants across audiences are processed once. Each request still reads the current policy and applies the classifier. A broad query arriving during warm-up can exceed the CLI's 30-second timeout.
+
+The listener writes `Scoped history warm-up finished (0 failed)` to its service log when the pass succeeds. A nonzero count indicates a per-grant load or classification exception. A policy or classifier initialization error produces a separate warm-up failure message. The CLI reports socket timeouts through its normal error envelope.

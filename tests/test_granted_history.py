@@ -54,3 +54,24 @@ def test_search_counts_and_pages_use_projected_sessions():
     assert result["total"] == 2
     assert [r["path"] for r in result["results"]] == ["b"]
     assert gh._search(visible, {**params, "terms": ["private"]})["total"] == 0
+
+
+def test_warm_up_deduplicates_exact_grants_and_continues_on_error(tmp_path, monkeypatch):
+    def record(sid):
+        return dict(session_id=sid, source_path="/data/" + sid, agent="codex",
+                    project="demo", messages="all")
+
+    policy = tmp_path / "policy"
+    first, second = record("a"), record("b")
+    policy.write_text(json.dumps({"tokens": {"a": [first, second], "b": [second]}}))
+    classified = []
+
+    def visible(grant):
+        if grant == first:
+            raise OSError()
+        return grant
+
+    monkeypatch.setattr(gh, "_visible", visible)
+    monkeypatch.setattr(gh, "_classified", lambda sessions, *_: classified.extend(sessions))
+    assert gh.warm_grants(policy, lambda: "model", None) == 1
+    assert classified == [second]
