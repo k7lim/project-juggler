@@ -192,6 +192,31 @@ The index lives at `$PJ_DATA_DIR/session_index.sqlite3`, by default
 0700; ~0.8 GB for 8.3 GB of history) and holds the text of every session.
 Keep it on the host: never mount it, or `~/.local/share/pj`, into a sandbox.
 
+#### Mirrors from other machines
+
+`scripts/sync-mirrors.sh` pulls Hermes (non-cron sessions only), Claude, Codex
+and Pi history from other nodes into `$PJ_DATA_DIR/mirrors/<node>/` and touches
+`.last_sync`. It runs once per invocation, so a node's mirror goes stale unless
+something schedules it. `pj index status` reports each node's `last_sync` age.
+
+On Claudia this LaunchAgent schedules it:
+
+| Field | Value |
+|---|---|
+| Display name | Project Juggler - Pull Janine and Lex History |
+| Label | `local.project-juggler.mirror-sync` (user LaunchAgent) |
+| Purpose | Keeps Janine and Lex history searchable from Claudia |
+| If disabled | Mirrors freeze at the last sync; pj on Claudia misses newer Janine and Lex sessions |
+| Trigger | At load, then every 3600 s (`PJ_MIRROR_INTERVAL`) |
+| Runs | `sync-mirrors.sh --no-refresh janine=pj-janine lex` (`PJ_MIRROR_NODES`); the 5-minute `com.yolobox.pj-index-refresh` job indexes the result |
+| Dependencies | Tailscale; BatchMode SSH to `pj-janine` (dedicated agent key) and `lex`. An unreachable node is logged and skipped |
+| Files | Launcher `~/Library/Application Support/Descriptive Login Items/bin/Project Juggler - Pull Janine and Lex History`; plist `~/Library/LaunchAgents/local.project-juggler.mirror-sync.plist`; log `~/Library/Logs/pj-mirror-sync.log` |
+| Install / remove | `scripts/install-mirror-sync-launchagent.sh` (`--print` previews, `--uninstall` removes; mirrors are kept) |
+| Status | `launchctl print gui/$(id -u)/local.project-juggler.mirror-sync`, `pj index status` |
+
+Installed 2026-12-14 on macOS 15.7.7 (pj-kbv). Its first launchd run exited 0 and
+synced both nodes.
+
 Revisit the design (see `docs/plans/fs-index.md`) when any of these is hit:
 20k session files, an index over 3 GB, search p95 over 1 s, a no-op refresh
 over 1 s, or history about double today's 8.3 GB.
